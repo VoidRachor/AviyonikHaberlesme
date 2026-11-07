@@ -1,4 +1,5 @@
 ﻿using Aviyonik.Protokol.Ayristirma;
+using Aviyonik.Protokol.enums;
 using Aviyonik.Protokol.Paketler;
 using Aviyonik.Protokol.Serilestirme;
 

@@ -1,4 +1,6 @@
-﻿namespace Aviyonik.Protokol.Paketler;
+﻿using Aviyonik.Protokol.enums;
+
+namespace Aviyonik.Protokol.Paketler;
 
 public static class PaketTanimlari
 {

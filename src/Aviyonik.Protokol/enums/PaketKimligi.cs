@@ -1,4 +1,4 @@
-﻿namespace Aviyonik.Protokol.Paketler;
+﻿namespace Aviyonik.Protokol.enums;
 
 public enum PaketKimligi : byte
 {
