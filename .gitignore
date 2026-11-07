@@ -1,0 +1,111 @@
+﻿## Visual Studio / Rider / .NET
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio 2015/2017/2019/2022 cache and settings
+.vs/
+# Uncomment if you have tasks that create the TestResults folder
+#TestResults/
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# User-specific files (DotSettings)
+*.sln.DotSettings.user
+
+# Roslyn cache directories
+.vs-os-serialization/
+
+# Code Analysis results
+*.CodeAnalysisLog.xml
+*.lastcodeanalysistestresults
+
+# NuGet Packages
+*.nupkg
+# NuGet Symbol Packages
+*.snupkg
+# The packages folder can be ignored because of Package Restore
+**/[Pp]ackages/*
+# except build/, which is used as an MSBuild target.
+!**/[Pp]ackages/build/
+# Uncomment if using NuGet Local Packages
+#get_packages.ps1
+# Restore packages with 'nuget.exe restore'
+*.nuget.props
+*.nuget.targets
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# MSBuild Security Code Analysis (TSCA)
+.tsca/
+
+# Service Fabric build extension packages
+*.prefast.log
+
+# Microsoft Azure Build Output
+csx/
+*.build.csdef
+
+# Azure Functions local.settings.json
+local.settings.json
+
+# Visual Studio Code
+.vscode/
+
+# Windows
+# Image file cache
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+
+# Folder config file
+Desktop.ini
+
+# Recycle Bin used on FAT drives
+$RECYCLE.BIN/
+
+# Mac OS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Icon must end with two \r
+Icon
+
+
+# Thumbnails
+._*
+
+# Files that might appear in the root of a volume
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Directories potentially created on remote AFP share
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
