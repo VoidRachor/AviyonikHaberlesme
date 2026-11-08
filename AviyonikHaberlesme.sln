@@ -14,6 +14,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{B215F67D
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aviyonik.Protokol.Tests", "tests\Aviyonik.Protokol.Tests\Aviyonik.Protokol.Tests.csproj", "{81709609-44F8-4682-8217-63E41F873E90}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aviyonik.Haberlesme.Tests", "tests\Aviyonik.Haberlesme.Tests\Aviyonik.Haberlesme.Tests.csproj", "{EDFE9722-AFA1-4F72-829D-5FE75FD77E7D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -40,6 +42,10 @@ Global
 		{81709609-44F8-4682-8217-63E41F873E90}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{81709609-44F8-4682-8217-63E41F873E90}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{81709609-44F8-4682-8217-63E41F873E90}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EDFE9722-AFA1-4F72-829D-5FE75FD77E7D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDFE9722-AFA1-4F72-829D-5FE75FD77E7D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDFE9722-AFA1-4F72-829D-5FE75FD77E7D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDFE9722-AFA1-4F72-829D-5FE75FD77E7D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{618D001E-D225-43ED-A5ED-1D5B519B6193} = {14813260-1175-431A-8304-7485FB0AA2C7}
@@ -47,5 +53,6 @@ Global
 		{DF9D1C5D-64FF-48F4-9E58-66FD27037A63} = {14813260-1175-431A-8304-7485FB0AA2C7}
 		{8F65DC7F-57B3-4A43-944F-D25638E2F82C} = {14813260-1175-431A-8304-7485FB0AA2C7}
 		{81709609-44F8-4682-8217-63E41F873E90} = {B215F67D-D7C0-42F0-92C3-40B7CC3B261A}
+		{EDFE9722-AFA1-4F72-829D-5FE75FD77E7D} = {B215F67D-D7C0-42F0-92C3-40B7CC3B261A}
 	EndGlobalSection
 EndGlobal
