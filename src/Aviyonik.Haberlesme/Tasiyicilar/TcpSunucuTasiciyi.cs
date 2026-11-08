@@ -158,6 +158,14 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
                 catch(SocketException) when (!cancellationToken.IsCancellationRequested && client != null)
                 {
                 }
+                catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (SocketException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
                 finally
                 {
                     client?.Dispose();
@@ -203,6 +211,15 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            // Normal shutdown
+        }
+        catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutdown sırasında TcpClient dispose edildi.   
+        }
+        catch (IOException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutdown sırasında socket kapandı.
         }
     }
 }
