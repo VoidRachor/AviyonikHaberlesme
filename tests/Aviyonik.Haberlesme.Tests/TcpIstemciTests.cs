@@ -1,4 +1,6 @@
-﻿using Aviyonik.Haberlesme.enums;
+﻿using System.Net;
+using System.Net.Sockets;
+using Aviyonik.Haberlesme.enums;
 using Aviyonik.Haberlesme.Tasiyicilar;
 
 namespace Aviyonik.Haberlesme.Tests;
@@ -167,5 +169,54 @@ public class TcpIstemciTests
         Assert.Equal(HaberlesmeDurumu.Durduruldu, istemci.Durum);
 
         Assert.Equal(HaberlesmeDurumu.Durduruldu, yeniSunucu.Durum);
+    }
+    
+    [Fact]
+    public async Task SunucuBaglantiyiKapattiginda_OturumSonlandi_BirKezYayinlanmali()
+    {
+        var oturumSayisi = 0;
+
+        var oturumSonlandi = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+
+        try
+        {
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+            await using var istemci = new TcpIstemciTasiyici("127.0.0.1", port);
+
+            istemci.OturumSonlandi += () =>
+            {
+                if (Interlocked.Increment(ref oturumSayisi) == 1)
+                {
+                    oturumSonlandi.TrySetResult();
+                }
+            };
+
+            var kabulTask = listener.AcceptTcpClientAsync();
+
+            await istemci.BaslatAsync();
+
+            using var sunucuBaglantisi = await kabulTask;
+
+            // Sunucu bağlantıyı sonlandırıyor.
+            sunucuBaglantisi.Dispose();
+
+            await oturumSonlandi.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Receive loop'unun tamamlandığını da doğrula.
+            Assert.Equal(1, Volatile.Read(ref oturumSayisi));
+
+            // Stop sırasında aynı oturum için tekrar event yayınlanmamalı.
+            await istemci.DurdurAsync();
+
+            Assert.Equal(1, Volatile.Read(ref oturumSayisi));
+        }
+        finally
+        {
+            listener.Stop();
+        }
     }
 }

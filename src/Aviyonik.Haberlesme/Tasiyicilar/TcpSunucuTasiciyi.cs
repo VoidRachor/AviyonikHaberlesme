@@ -17,6 +17,8 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
     public HaberlesmeDurumu Durum { get; private set; } = HaberlesmeDurumu.Durduruldu;
     public bool BagliMi => Durum == HaberlesmeDurumu.Baglandi;
     public event Action<ReadOnlyMemory<byte>>? VeriAlindi;
+    public event Action? OturumSonlandi;
+    public VeriAktarimTuru VeriAktarimTuru => VeriAktarimTuru.Akis;
     
     public int DinlenenPort => (_listener?.LocalEndpoint as IPEndPoint)?.Port ?? throw new InvalidOperationException("Sunucu dinlenmiyor.");
 
@@ -170,6 +172,11 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
                 {
                     client?.Dispose();
                     _client = null;
+
+                    if (client != null)
+                    {
+                        OturumSonlandi?.Invoke();
+                    }
 
                     if (!cancellationToken.IsCancellationRequested)
                     {

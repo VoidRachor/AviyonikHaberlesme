@@ -17,6 +17,8 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
     public HaberlesmeDurumu Durum { get; private set; } = HaberlesmeDurumu.Durduruldu;
     public bool BagliMi => Durum == HaberlesmeDurumu.Baglandi;
     public event Action<ReadOnlyMemory<byte>>? VeriAlindi;
+    public event Action? OturumSonlandi;
+    public VeriAktarimTuru VeriAktarimTuru => VeriAktarimTuru.Akis;
     
     public TcpIstemciTasiyici(string host, int port)
     {
@@ -35,7 +37,6 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
             Durum = HaberlesmeDurumu.Baglaniyor;
             try
             {
-                
                 _client = new TcpClient();
                 _lifeTimeCts = new CancellationTokenSource();
                 await _client.ConnectAsync(_host, _port, cancellationToken);
@@ -43,7 +44,6 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
                 Durum = HaberlesmeDurumu.Baglandi;
                 
                 _receiveTask = VeriAlmaDongusuAsync(_client, _lifeTimeCts.Token);
-                
             }
             catch (Exception)
             {
@@ -164,6 +164,8 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
             {
                 Durum = HaberlesmeDurumu.Hata;
             }
+            
+            OturumSonlandi?.Invoke();
         }
     }
 }

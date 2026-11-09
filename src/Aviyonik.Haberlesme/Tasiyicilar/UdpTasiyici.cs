@@ -16,6 +16,8 @@ public class UdpTasiyici : IHaberlesmeTasiyici
     public HaberlesmeDurumu Durum { get; private set; } = HaberlesmeDurumu.Durduruldu;
     public bool BagliMi => Durum == HaberlesmeDurumu.Baglandi; // yerel socket hazir
     public event Action<ReadOnlyMemory<byte>>? VeriAlindi;
+    public event Action? OturumSonlandi;
+    public VeriAktarimTuru VeriAktarimTuru => VeriAktarimTuru.Datagram;
     
     public UdpTasiyici(IPEndPoint yerelEndPoint, IPEndPoint hedefEndPoint)
     {

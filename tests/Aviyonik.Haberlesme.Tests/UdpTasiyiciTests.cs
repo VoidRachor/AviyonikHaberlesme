@@ -209,6 +209,49 @@ public class UdpTasiyiciTests
         Assert.False(arayuz.BagliMi);
         Assert.False(simulator.BagliMi);
     }
+    
+    [Fact]
+    public async Task UdpVeriAlisverisinde_OturumSonlandi_Yayinlanmamali()
+    {
+        var portA = BosUdpPortBul();
+        var portB = BosUdpPortBul();
+
+        while (portA == portB)
+        {
+            portB = BosUdpPortBul();
+        }
+
+        var endpointA = new IPEndPoint(IPAddress.Loopback, portA);
+        var endpointB = new IPEndPoint(IPAddress.Loopback, portB);
+
+        await using var tasiyiciA = new UdpTasiyici(endpointA, endpointB);
+        await using var tasiyiciB = new UdpTasiyici(endpointB, endpointA);
+
+        var oturumSayisi = 0;
+
+        var alinanVeriler = Channel.CreateUnbounded<byte[]>();
+
+        tasiyiciB.OturumSonlandi += () => Interlocked.Increment(ref oturumSayisi);
+
+        tasiyiciB.VeriAlindi += veri => alinanVeriler.Writer.TryWrite(veri.ToArray());
+
+        await tasiyiciA.BaslatAsync();
+        await tasiyiciB.BaslatAsync();
+
+        var gonderilen = new byte[] { 0xA9, 0xE9, 0x06, 0x01, 0x07 };
+
+        await tasiyiciA.GonderAsync(gonderilen);
+
+        var alinan = await alinanVeriler.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(gonderilen, alinan);
+        Assert.Equal(0, Volatile.Read(ref oturumSayisi));
+
+        await tasiyiciA.DurdurAsync();
+        await tasiyiciB.DurdurAsync();
+
+        Assert.Equal(0, Volatile.Read(ref oturumSayisi));
+    }
 
 
     private static int BosUdpPortBul()

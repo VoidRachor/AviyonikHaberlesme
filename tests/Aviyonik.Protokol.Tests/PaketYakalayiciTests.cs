@@ -137,4 +137,37 @@ public class PaketYakalayiciTests
         Assert.Equal(2, yakalayici.GecersizPaketSayisi);
         Assert.Equal(0, yakalayici.GecerliPaketSayisi);
     }
+    
+    [Fact]
+    public void Sifirla_YarimPaketSonrasi_YeniPaketiYakalayabilmeli()
+    {
+        var yakalayici = new PaketYakalayici();
+        var paketler = new List<AlinanPaket>();
+
+        yakalayici.PaketAlindi += paketler.Add;
+
+        var ilkPaket = PaketSerilestiricisi.Serilestir(PaketKimligi.KomutPaket, [0x07]);
+
+        // İlk TCP bağlantısından yalnızca 4 byte geldi.
+        yakalayici.Besle(ilkPaket.AsSpan(0, 4));
+
+        Assert.Empty(paketler);
+        Assert.Equal(0, yakalayici.GecerliPaketSayisi);
+        Assert.Equal(0, yakalayici.GecersizPaketSayisi);
+
+        // TCP bağlantısı sonlandı.
+        yakalayici.Sifirla();
+
+        // Yeni TCP bağlantısından tam paket geldi.
+        var ikinciPaket = PaketSerilestiricisi.Serilestir(PaketKimligi.KomutPaket, [0x0D]);
+
+        yakalayici.Besle(ikinciPaket);
+
+        Assert.Single(paketler);
+        Assert.Equal(PaketKimligi.KomutPaket, paketler[0].kimlik);
+        Assert.Equal([0x0D], paketler[0].veri);
+
+        Assert.Equal(1, yakalayici.GecerliPaketSayisi);
+        Assert.Equal(0, yakalayici.GecersizPaketSayisi);
+    }
 }

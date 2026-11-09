@@ -117,4 +117,12 @@ public sealed class PaketYakalayici
                 break;
         }
     }
+
+    public void Sifirla()
+    {
+        _durum = PaketYakalamaDurumu.Senkron1Bekleniyor;
+        _paketKimligi = default;
+        _beklenenVeriUzunlugu = 0;
+        _alinanVeriSayisi = 0;
+    }
 }
