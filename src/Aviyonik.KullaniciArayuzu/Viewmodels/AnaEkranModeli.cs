@@ -30,11 +30,15 @@ public partial class AnaEkranModeli : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BaglanCommand))]
     [NotifyCanExecuteChangedFor(nameof(BaglantiyiKesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(KomutGonderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AyarGonderCommand))]
     private bool _bagliMi;
     
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BaglanCommand))]
     [NotifyCanExecuteChangedFor(nameof(BaglantiyiKesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(KomutGonderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AyarGonderCommand))]
     private bool _baglantiIslemiSuruyor;
     
     [ObservableProperty]
@@ -48,7 +52,34 @@ public partial class AnaEkranModeli : ObservableObject
 
     [ObservableProperty]
     private Haberlesme2Paketi? _haberlesme2;
+    
+    [ObservableProperty]
+    private GeriBeslemePaketi? _geriBeslemePaketi;
+    
+    [ObservableProperty]
+    private bool _inisIsiklariAcik;
 
+    [ObservableProperty]
+    private bool _taksiIsiklariAcik;
+
+    [ObservableProperty]
+    private bool _navigasyonIsiklariAcik;
+
+    [ObservableProperty]
+    private bool _isaretIsiklariAcik;
+    
+    [ObservableProperty]
+    private bool _inisIsiklariBekleme;
+
+    [ObservableProperty]
+    private bool _taksiIsiklariBekleme;
+
+    [ObservableProperty]
+    private bool _navigasyonIsiklariBekleme;
+
+    [ObservableProperty]
+    private bool _isaretIsiklariBekleme;
+    
     public ObservableCollection<string> GelenPaketler { get; } = [];
 
     [RelayCommand(CanExecute = nameof(BaglanabilirMi))]
@@ -87,9 +118,12 @@ public partial class AnaEkranModeli : ObservableObject
             _haberlesmeYoneticisi = yonetici;
             _oturumSonlandiIsleyicisi = isleyici;
             _paketAlindiIsleyicisi = paketIsleyicisi;
+            _paketSayilariIsleyicisi = sayiIsleyicisi;
 
             BagliMi = true;
             BaglantiDurumu = "Bağlandı";
+            
+            await TumIsikDurumlariniSorgulaAsync(yonetici);
         }
         catch (Exception e)
         {
@@ -178,15 +212,90 @@ public partial class AnaEkranModeli : ObservableObject
         finally
         {
             BaglantiIslemiSuruyor = false;
+            TumBeklemeDurumlariniTemizle();
         }
     }
-    
+
+    [RelayCommand(CanExecute = nameof(KomutGonderilebilirMi))]
+    private async Task KomutGonderAsync(KomutTipi komutTipi)
+    {
+        var yonetici = _haberlesmeYoneticisi;
+
+        if (yonetici == null || !KomutGonderilebilirMi())
+        {
+            return;
+        }
+
+        var komutPaketi = new KomutPaketi(komutTipi);
+        var komutVerisi = KomutPaketSerilestiricisi.Serilestir(komutPaketi);
+        await yonetici.GonderAsync(PaketKimligi.KomutPaket, komutVerisi);
+    }
+
+    [RelayCommand(CanExecute = nameof(KomutGonderilebilirMi))]
+    private async Task AyarGonderAsync(AyarTipi ayarTipi)
+    {
+        var yonetici = _haberlesmeYoneticisi;
+        
+        if (yonetici == null || !KomutGonderilebilirMi())
+        {
+            return;
+        }
+
+        var bekliyorMu = ayarTipi switch
+        {
+            AyarTipi.Ayar1 => InisIsiklariBekleme,
+            AyarTipi.Ayar2 => TaksiIsiklariBekleme,
+            AyarTipi.Ayar3 => NavigasyonIsiklariBekleme,
+            AyarTipi.Ayar4 => IsaretIsiklariBekleme,
+            _ => true
+        };
+
+        if (bekliyorMu)
+        {
+            return;
+        }
+
+        var mevcutDurum = ayarTipi switch
+        {
+            AyarTipi.Ayar1 => InisIsiklariAcik,
+            AyarTipi.Ayar2 => TaksiIsiklariAcik,
+            AyarTipi.Ayar3 => NavigasyonIsiklariAcik,
+            AyarTipi.Ayar4 => IsaretIsiklariAcik,
+            _ => throw new ArgumentOutOfRangeException(nameof(ayarTipi))
+        };
+        
+        var yeniDeger = mevcutDurum ? 0.0f : 1.0f;
+        
+        BeklemeDurumunuAyarla(ayarTipi, true);
+        try
+        {
+            var ayarPaketi = new AyarPaketi(ayarTipi, yeniDeger);
+            var ayarVerisi = AyarPaketSerilestiricisi.Serilestir(ayarPaketi);
+            
+            await yonetici.GonderAsync(PaketKimligi.AyarPaket, ayarVerisi);
+        }
+        catch (Exception e)
+        {
+            if (ReferenceEquals(_haberlesmeYoneticisi, yonetici))
+            {
+                BeklemeDurumunuAyarla(ayarTipi, false);
+            }
+            
+            System.Diagnostics.Debug.WriteLine($"Ayar gonderilirken hata: {e.Message}");
+        }
+    }
+
     private bool BaglanabilirMi()
     {
         return !BagliMi && !BaglantiIslemiSuruyor;
     }
 
     private bool BaglantiKesilebilirMi()
+    {
+        return BagliMi && !BaglantiIslemiSuruyor;
+    }
+    
+    private bool KomutGonderilebilirMi()
     {
         return BagliMi && !BaglantiIslemiSuruyor;
     }
@@ -245,6 +354,7 @@ public partial class AnaEkranModeli : ObservableObject
         finally
         {
             BaglantiIslemiSuruyor = false;
+            TumBeklemeDurumlariniTemizle();
         }
     }
 
@@ -277,6 +387,58 @@ public partial class AnaEkranModeli : ObservableObject
                     case PaketKimligi.HaberlesmePaket2:
                         Haberlesme2 = HaberlesmePaket2Serilestiricisi.Deserilestir(paket.veri);
                         break;
+                    case PaketKimligi.GeriBeslemePaket:
+                        var geriBesleme = GeriBeslemePaketSerilestiricisi.Deserilestir(paket.veri);
+                        GeriBeslemePaketi = geriBesleme;
+
+                        if (geriBesleme.CevapTipi is CevapTipi.Ayar1 or CevapTipi.Ayar2 or CevapTipi.Ayar3 or CevapTipi.Ayar4)
+                        {
+                            BeklemeDurumunuAyarla((AyarTipi)geriBesleme.CevapTipi, false);
+                        }
+
+                        if (geriBesleme.CevapDegeri == 1.0f)
+                        {
+                            switch (geriBesleme.CevapTipi)
+                            {
+                                case CevapTipi.Komut1:
+                                case CevapTipi.Komut2:
+                                    _ = DurumSorgulaAsync(yonetici, KomutTipi.AyarSorgu1);
+                                    break;
+                                
+                                case CevapTipi.Komut3:
+                                    _ = TumIsikDurumlariniSorgulaAsync(yonetici);
+                                    break;
+                            }
+                        }
+
+                        if (geriBesleme.CevapDegeri is not(0.0f or 1.0f))
+                        {
+                            break;
+                        }
+
+                        var acikMi = geriBesleme.CevapDegeri == 1.0f;
+
+                        switch (geriBesleme.CevapTipi)
+                        {
+                            case CevapTipi.Ayar1:
+                            case CevapTipi.AyarSorgu1:
+                                InisIsiklariAcik = acikMi;
+                                break;
+                            case CevapTipi.Ayar2:
+                            case CevapTipi.AyarSorgu2:
+                                TaksiIsiklariAcik = acikMi;
+                                break;
+                            case CevapTipi.Ayar3:
+                            case CevapTipi.AyarSorgu3:
+                                NavigasyonIsiklariAcik = acikMi;
+                                break;
+                            case CevapTipi.Ayar4:
+                            case CevapTipi.AyarSorgu4:
+                                IsaretIsiklariAcik = acikMi;
+                                break;
+                        }
+                        
+                        break;
                 }
             }
             catch (Exception e)
@@ -298,5 +460,61 @@ public partial class AnaEkranModeli : ObservableObject
             GecerliPaketSayisi = sayilar.Gecerli;
             GecersizPaketSayisi = sayilar.Gecersiz;
         }));
+    }
+    
+    private async Task DurumSorgulaAsync(HaberlesmeYoneticisi yonetici, KomutTipi komutTipi)
+    {
+        try
+        {
+            if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
+                return;
+
+            var komut = new KomutPaketi(komutTipi);
+            var veri = KomutPaketSerilestiricisi.Serilestir(komut);
+
+            await yonetici.GonderAsync(PaketKimligi.KomutPaket, veri);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"Durum sorgulama hatasi: {e.Message}");
+        }
+    }
+    
+    private async Task TumIsikDurumlariniSorgulaAsync(HaberlesmeYoneticisi yonetici)
+    {
+        foreach (var komutTipi in new[] { KomutTipi.AyarSorgu1, KomutTipi.AyarSorgu2, KomutTipi.AyarSorgu3, KomutTipi.AyarSorgu4 })
+        {
+            if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
+                return;
+
+            await DurumSorgulaAsync(yonetici, komutTipi);
+        }
+    }
+    
+    private void BeklemeDurumunuAyarla(AyarTipi ayarTipi, bool pending)
+    {
+        switch (ayarTipi)
+        {
+            case AyarTipi.Ayar1:
+                InisIsiklariBekleme = pending;
+                break;
+            case AyarTipi.Ayar2:
+                TaksiIsiklariBekleme = pending;
+                break;
+            case AyarTipi.Ayar3:
+                NavigasyonIsiklariBekleme = pending;
+                break;
+            case AyarTipi.Ayar4:
+                IsaretIsiklariBekleme = pending;
+                break;
+        }
+    }
+    
+    private void TumBeklemeDurumlariniTemizle()
+    {
+        InisIsiklariBekleme = false;
+        TaksiIsiklariBekleme = false;
+        NavigasyonIsiklariBekleme = false;
+        IsaretIsiklariBekleme = false;
     }
 }

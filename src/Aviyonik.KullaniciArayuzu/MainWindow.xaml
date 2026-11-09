@@ -1,78 +1,267 @@
 ﻿<Window x:Class="Aviyonik.KullaniciArayuzu.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Aviyonik Kullanici Arayuzu" 
-        Height="450" Width="800">
+        xmlns:enums="clr-namespace:Aviyonik.Protokol.enums;assembly=Aviyonik.Protokol"
+        Title="Aviyonik Kullanıcı Arayüzü"
+        Height="650"
+        Width="900"
+        MinHeight="500"
+        MinWidth="700">
+
     <Grid Margin="20">
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <TextBlock Text="Aviyonik Kullanıcı Arayüzü"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       Margin="0,0,0,20"/>
 
-            <TextBlock Text="IP Adresi"/>
-            <TextBox Text="{Binding IpAdresi, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15"/>
+            <StackPanel>
 
-            <TextBlock Text="Port"/>
-            <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15"/>
+                <TextBlock Text="Aviyonik Kullanıcı Arayüzü"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Margin="0,0,0,20"/>
 
-            <StackPanel Orientation="Horizontal">
+                <!-- Bağlantı -->
+                <GroupBox Header="Bağlantı"
+                          Margin="0,0,0,10">
+                    <StackPanel Margin="10">
 
-                <Button Content="Bağlan" Command="{Binding BaglanCommand}" Width="120" Margin="0,0,10,0"/>
+                        <TextBlock Text="IP Adresi"/>
+                        <TextBox Text="{Binding IpAdresi, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,5,0,10"/>
 
-                <Button Content="Bağlantıyı Kes" Command="{Binding BaglantiyiKesCommand}" Width="120"/>
+                        <TextBlock Text="Port"/>
+                        <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,5,0,10"/>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Bağlan"
+                                    Command="{Binding BaglanCommand}"
+                                    AutomationProperties.AutomationId="BtnBaglan"
+                                    Width="120"
+                                    Margin="0,0,10,0"/>
+
+                            <Button Content="Bağlantıyı Kes"
+                                    Command="{Binding BaglantiyiKesCommand}"
+                                    AutomationProperties.AutomationId="BtnBaglantiyiKes"
+                                    Width="120"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding BaglantiDurumu}"
+                                   FontWeight="SemiBold"
+                                   Margin="0,10,0,0"/>
+
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Paket sayaçları -->
+                <StackPanel Orientation="Horizontal"
+                            Margin="0,10,0,10">
+
+                    <TextBlock Text="Geçerli Paket: "/>
+                    <TextBlock Text="{Binding GecerliPaketSayisi}"
+                               Margin="0,0,20,0"/>
+
+                    <TextBlock Text="Geçersiz Paket: "/>
+                    <TextBlock Text="{Binding GecersizPaketSayisi}"/>
+
+                </StackPanel>
+
+                <!-- AIKÜ -->
+                <GroupBox Header="Aviyonik Işık Kontrol Ünitesi (AIKÜ)"
+                          Margin="0,5,0,10">
+
+                    <StackPanel Margin="10">
+
+                        <TextBlock Text="Işık Kontrolleri"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,12"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Inis Isiklari -->
+                            <CheckBox Grid.Row="0"
+                                      Grid.Column="0"
+                                      Content="İniş Işıkları"
+                                      IsChecked="{Binding InisIsiklariAcik, Mode=OneWay}"
+                                      Command="{Binding AyarGonderCommand}"
+                                      CommandParameter="{x:Static enums:AyarTipi.Ayar1}"
+                                      AutomationProperties.AutomationId="ChkLandingLights"
+                                      Margin="0,5,0,10">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InisIsiklariBekleme}"
+                                                         Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+
+                            <!-- Taksi Isiklari -->
+                            <CheckBox Grid.Row="1"
+                                      Grid.Column="0"
+                                      Content="Taksi Işıkları"
+                                      IsChecked="{Binding TaksiIsiklariAcik, Mode=OneWay}"
+                                      Command="{Binding AyarGonderCommand}"
+                                      CommandParameter="{x:Static enums:AyarTipi.Ayar2}"
+                                      AutomationProperties.AutomationId="ChkTaxiLights"
+                                      Margin="0,5,0,10">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TaksiIsiklariBekleme}"
+                                                         Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+
+                            <!-- Navigasyon Isiklari -->
+                            <CheckBox Grid.Row="2"
+                                      Grid.Column="0"
+                                      Content="Navigasyon Işıkları"
+                                      IsChecked="{Binding NavigasyonIsiklariAcik, Mode=OneWay}"
+                                      Command="{Binding AyarGonderCommand}"
+                                      CommandParameter="{x:Static enums:AyarTipi.Ayar3}"
+                                      AutomationProperties.AutomationId="ChkNavigationLights"
+                                      Margin="0,5,0,10">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NavigasyonIsiklariBekleme}"
+                                                         Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+
+                            <!-- Isaret Isiklari -->
+                            <CheckBox Grid.Row="3"
+                                      Grid.Column="0"
+                                      Content="İşaret Işıkları"
+                                      IsChecked="{Binding IsaretIsiklariAcik, Mode=OneWay}"
+                                      Command="{Binding AyarGonderCommand}"
+                                      CommandParameter="{x:Static enums:AyarTipi.Ayar4}"
+                                      AutomationProperties.AutomationId="ChkBeaconLights"
+                                      Margin="0,5,0,10">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsaretIsiklariBekleme}"
+                                                         Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+
+                        </Grid>
+
+                        <Separator Margin="0,15,0,15"/>
+
+                        <TextBlock Text="Komutlar"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,10"/>
+
+                        <WrapPanel>
+
+                            <Button Content="İniş Işıkları Açık"
+                                    Command="{Binding KomutGonderCommand}"
+                                    CommandParameter="{x:Static enums:KomutTipi.Komut1}"
+                                    AutomationProperties.AutomationId="BtnLandingLightsOn"
+                                    Width="160"
+                                    Margin="0,0,10,8"/>
+
+                            <Button Content="İniş Işıkları Kapalı"
+                                    Command="{Binding KomutGonderCommand}"
+                                    CommandParameter="{x:Static enums:KomutTipi.Komut2}"
+                                    AutomationProperties.AutomationId="BtnLandingLightsOff"
+                                    Width="160"
+                                    Margin="0,0,10,8"/>
+
+                            <Button Content="Tüm Işıkları Kapalı"
+                                    Command="{Binding KomutGonderCommand}"
+                                    CommandParameter="{x:Static enums:KomutTipi.Komut3}"
+                                    AutomationProperties.AutomationId="BtnAllLightsOff"
+                                    Width="160"
+                                    Margin="0,0,10,8"/>
+
+                        </WrapPanel>
+
+                        <Separator Margin="0,10,0,15"/>
+
+                        <TextBlock Text="Son Geri Besleme"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,8"/>
+
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Cevap: "/>
+                            <TextBlock Text="{Binding GeriBeslemePaketi.CevapTipi}"
+                                       Margin="0,0,20,0"/>
+
+                            <TextBlock Text="Değer: "/>
+                            <TextBlock Text="{Binding GeriBeslemePaketi.CevapDegeri}"/>
+                        </StackPanel>
+
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Telemetri 1 -->
+                <GroupBox Header="Telemetri - Haberleşme 1"
+                          Margin="0,5,0,10">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="{Binding Haberlesme1.Alan1, StringFormat='Alan 1: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan2, StringFormat='Alan 2: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan3, StringFormat='Alan 3: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan4, StringFormat='Alan 4: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan5, StringFormat='Alan 5: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan6, StringFormat='Alan 6: {0:F2}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan7, StringFormat='Alan 7: {0:F2}'}"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Telemetri 2 -->
+                <GroupBox Header="Telemetri - Haberleşme 2"
+                          Margin="0,5,0,10">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="{Binding Haberlesme2.Alan1, StringFormat='Alan 1: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme2.Alan2, StringFormat='Alan 2: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme2.Alan3, StringFormat='Alan 3: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme2.Alan4, StringFormat='Alan 4: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme2.Alan5, StringFormat='Alan 5: {0}'}"/>
+                        <TextBlock Text="{Binding Haberlesme2.Alan6, StringFormat='Alan 6: {0:F3}'}"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Paket logları -->
+                <TextBlock Text="Gelen Paketler"
+                           FontWeight="Bold"
+                           Margin="0,15,0,5"/>
+
+                <ListBox ItemsSource="{Binding GelenPaketler}"
+                         Height="200"
+                         AutomationProperties.AutomationId="GelenPaketlerListesi"/>
 
             </StackPanel>
-
-            <TextBlock Text="{Binding BaglantiDurumu}" FontSize="16" Margin="0,20,0,0"/>
-            
-            <StackPanel Orientation="Horizontal"
-                        Margin="0,10,0,5">
-
-                <TextBlock Text="Geçerli Paket: " />
-                <TextBlock Text="{Binding GecerliPaketSayisi}"
-                           Margin="0,0,20,0" />
-
-                <TextBlock Text="Geçersiz Paket: " />
-                <TextBlock Text="{Binding GecersizPaketSayisi}" />
-
-            </StackPanel>
-            
-            <GroupBox Header="Telemetri - Haberleşme 1"
-                      Margin="0,10,0,5">
-                <StackPanel Margin="10">
-                    <TextBlock Text="{Binding Haberlesme1.Alan1, StringFormat='Alan 1: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme1.Alan2, StringFormat='Alan 2: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme1.Alan3, StringFormat='Alan 3: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme1.Alan4, StringFormat='Alan 4: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme1.Alan5, StringFormat='Alan 5: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme1.Alan6, StringFormat='Alan 6: {0:F2}'}" />
-                    <TextBlock Text="{Binding Haberlesme1.Alan7, StringFormat='Alan 7: {0:F2}'}" />
-                </StackPanel>
-            </GroupBox>
-
-            <GroupBox Header="Telemetri - Haberleşme 2"
-                      Margin="0,10,0,5">
-                <StackPanel Margin="10">
-                    <TextBlock Text="{Binding Haberlesme2.Alan1, StringFormat='Alan 1: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme2.Alan2, StringFormat='Alan 2: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme2.Alan3, StringFormat='Alan 3: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme2.Alan4, StringFormat='Alan 4: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme2.Alan5, StringFormat='Alan 5: {0}'}" />
-                    <TextBlock Text="{Binding Haberlesme2.Alan6, StringFormat='Alan 6: {0:F3}'}" />
-                </StackPanel>
-            </GroupBox>
-
-            <TextBlock Text="Gelen Paketler"
-                       FontWeight="Bold"
-                       Margin="0,15,0,5" />
-
-            <ListBox ItemsSource="{Binding GelenPaketler}"
-                     Height="200"
-                     AutomationProperties.AutomationId="GelenPaketlerListesi" />
-        </StackPanel>
         </ScrollViewer>
     </Grid>
 </Window>

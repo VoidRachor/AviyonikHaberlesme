@@ -20,6 +20,7 @@ public partial class SimulatorEkranModeli : ObservableObject
     private Action<AlinanPaket>? _paketAlindiIsleyicisi;
     private Channel<AlinanPaket>? _paketKanali;
     private Task? _paketIslemeTask;
+    private uint _sistemZamani = 1;
 
     private readonly Dictionary<AyarTipi, float> _ayarlar = new()
     {
@@ -141,16 +142,14 @@ public partial class SimulatorEkranModeli : ObservableObject
 
     private async Task TelemetriDongusuAsync(HaberlesmeYoneticisi yonetici, CancellationToken cancellationToken)
     {
-        uint sistemZamani = 1;
-        
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
 
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                var gecerliSistemZamani = sistemZamani;
-                sistemZamani = unchecked(sistemZamani + 1);
+                var gecerliSistemZamani = _sistemZamani;
+                _sistemZamani = unchecked(_sistemZamani + 1);
                 
                 if (!yonetici.BagliMi)
                 {
@@ -222,6 +221,9 @@ public partial class SimulatorEkranModeli : ObservableObject
                                 case KomutTipi.AyarSorgu4:
                                     geriBeslemeDegeri = _ayarlar[AyarTipi.Ayar4];
                                     break;
+                                default:
+                                    geriBeslemeDegeri = -1.0f;
+                                    break;
                             }
 
                             var geriBeslemePaketi = new GeriBeslemePaketi((CevapTipi)komut.KomutTipi, geriBeslemeDegeri);
@@ -230,7 +232,7 @@ public partial class SimulatorEkranModeli : ObservableObject
                             break;
                         case PaketKimligi.AyarPaket:
                             var ayar = AyarPaketSerilestiricisi.Deserilestir(paket.veri);
-                            var gecerliMi = ayar.Deger is 0.0f or 1.0f;
+                            var gecerliMi = _ayarlar.ContainsKey(ayar.AyarTipi) && (ayar.Deger is 0.0f or 1.0f);
                             if (gecerliMi)
                             {
                                 _ayarlar[ayar.AyarTipi] = ayar.Deger;
