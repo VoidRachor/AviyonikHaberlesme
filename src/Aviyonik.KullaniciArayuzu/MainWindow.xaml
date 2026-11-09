@@ -17,51 +17,72 @@
                 <TextBlock Text="Aviyonik Kullanıcı Arayüzü"
                            FontSize="22"
                            FontWeight="Bold"
-                           Margin="0,0,0,20"/>
+                           Margin="0,0,0,20" />
 
                 <!-- Bağlantı -->
-                <GroupBox Header="Bağlantı"
-                          Margin="0,0,0,10">
+
+                <!-- Bağlantı -->
+                <GroupBox Header="Bağlantı" Margin="0,0,0,10">
                     <StackPanel Margin="10">
 
-                        <TextBlock Text="IP Adresi"/>
+                        <!-- TCP / UDP seçimi -->
+                        <CheckBox Content="UDP Kullan"
+                                  IsChecked="{Binding UdpSecili}"
+                                  IsEnabled="{Binding BaglantiAyarlariDegistirilebilir}"
+                                  AutomationProperties.AutomationId="ChkUdpMode"
+                                  Margin="0,0,0,15" />
+
+                        <!-- Hedef IP -->
+                        <TextBlock Text="IP Adresi" />
                         <TextBox Text="{Binding IpAdresi, UpdateSourceTrigger=PropertyChanged}"
-                                 Margin="0,5,0,10"/>
+                                 IsEnabled="{Binding BaglantiAyarlariDegistirilebilir}"
+                                 Margin="0,5,0,10"
+                                 AutomationProperties.AutomationId="IpAdresi" />
 
-                        <TextBlock Text="Port"/>
+                        <!-- Hedef port -->
+                        <TextBlock Text="Hedef Port" />
                         <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
-                                 Margin="0,5,0,10"/>
+                                 IsEnabled="{Binding BaglantiAyarlariDegistirilebilir}"
+                                 Margin="0,5,0,10"
+                                 AutomationProperties.AutomationId="HedefPort" />
 
+                        <!-- UDP yerel port -->
+                        <TextBlock Text="UDP Yerel Port" />
+                        <TextBox Text="{Binding UdpYerelPort, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding UdpYerelPortDegistirilebilir}"
+                                 Margin="0,5,0,15"
+                                 AutomationProperties.AutomationId="UdpYerelPort" />
+
+                        <!-- Bağlantı butonları -->
                         <StackPanel Orientation="Horizontal">
+
                             <Button Content="Bağlan"
                                     Command="{Binding BaglanCommand}"
                                     AutomationProperties.AutomationId="BtnBaglan"
                                     Width="120"
-                                    Margin="0,0,10,0"/>
+                                    Margin="0,0,10,0" />
 
                             <Button Content="Bağlantıyı Kes"
                                     Command="{Binding BaglantiyiKesCommand}"
                                     AutomationProperties.AutomationId="BtnBaglantiyiKes"
-                                    Width="120"/>
+                                    Width="120" />
+
                         </StackPanel>
 
-                        <TextBlock Text="{Binding BaglantiDurumu}"
-                                   FontWeight="SemiBold"
-                                   Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding BaglantiDurumu}" FontWeight="SemiBold" Margin="0,10,0,0" />
 
                     </StackPanel>
                 </GroupBox>
 
+
                 <!-- Paket sayaçları -->
-                <StackPanel Orientation="Horizontal"
-                            Margin="0,10,0,10">
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
 
-                    <TextBlock Text="Geçerli Paket: "/>
-                    <TextBlock Text="{Binding GecerliPaketSayisi}"
-                               Margin="0,0,20,0"/>
+                    <TextBlock Text="Geçerli Paket: " />
+                    <TextBlock Text="{Binding GecerliPaketSayisi}" Margin="0,0,20,0" />
 
-                    <TextBlock Text="Geçersiz Paket: "/>
-                    <TextBlock Text="{Binding GecersizPaketSayisi}"/>
+                    <TextBlock Text="Geçersiz Paket: " />
+                    <TextBlock Text="{Binding GecersizPaketSayisi}" />
 
                 </StackPanel>
 
@@ -74,19 +95,19 @@
                         <TextBlock Text="Işık Kontrolleri"
                                    FontSize="16"
                                    FontWeight="SemiBold"
-                                   Margin="0,0,0,12"/>
+                                   Margin="0,0,0,12" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <!-- Inis Isiklari -->
@@ -103,7 +124,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding InisIsiklariBekleme}"
                                                          Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
+                                                <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -124,7 +145,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding TaksiIsiklariBekleme}"
                                                          Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
+                                                <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -145,7 +166,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding NavigasyonIsiklariBekleme}"
                                                          Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
+                                                <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -166,7 +187,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsaretIsiklariBekleme}"
                                                          Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
+                                                <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -175,12 +196,12 @@
 
                         </Grid>
 
-                        <Separator Margin="0,15,0,15"/>
+                        <Separator Margin="0,15,0,15" />
 
                         <TextBlock Text="Komutlar"
                                    FontSize="16"
                                    FontWeight="SemiBold"
-                                   Margin="0,0,0,10"/>
+                                   Margin="0,0,0,10" />
 
                         <WrapPanel>
 
@@ -189,37 +210,37 @@
                                     CommandParameter="{x:Static enums:KomutTipi.Komut1}"
                                     AutomationProperties.AutomationId="BtnLandingLightsOn"
                                     Width="160"
-                                    Margin="0,0,10,8"/>
+                                    Margin="0,0,10,8" />
 
                             <Button Content="İniş Işıkları Kapalı"
                                     Command="{Binding KomutGonderCommand}"
                                     CommandParameter="{x:Static enums:KomutTipi.Komut2}"
                                     AutomationProperties.AutomationId="BtnLandingLightsOff"
                                     Width="160"
-                                    Margin="0,0,10,8"/>
+                                    Margin="0,0,10,8" />
 
                             <Button Content="Tüm Işıkları Kapalı"
                                     Command="{Binding KomutGonderCommand}"
                                     CommandParameter="{x:Static enums:KomutTipi.Komut3}"
                                     AutomationProperties.AutomationId="BtnAllLightsOff"
                                     Width="160"
-                                    Margin="0,0,10,8"/>
+                                    Margin="0,0,10,8" />
 
                         </WrapPanel>
 
-                        <Separator Margin="0,10,0,15"/>
+                        <Separator Margin="0,10,0,15" />
 
                         <TextBlock Text="Son Geri Besleme"
                                    FontWeight="SemiBold"
-                                   Margin="0,0,0,8"/>
+                                   Margin="0,0,0,8" />
 
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Cevap: "/>
+                            <TextBlock Text="Cevap: " />
                             <TextBlock Text="{Binding GeriBeslemePaketi.CevapTipi}"
-                                       Margin="0,0,20,0"/>
+                                       Margin="0,0,20,0" />
 
-                            <TextBlock Text="Değer: "/>
-                            <TextBlock Text="{Binding GeriBeslemePaketi.CevapDegeri}"/>
+                            <TextBlock Text="Değer: " />
+                            <TextBlock Text="{Binding GeriBeslemePaketi.CevapDegeri}" />
                         </StackPanel>
 
                     </StackPanel>
@@ -229,13 +250,13 @@
                 <GroupBox Header="Telemetri - Haberleşme 1"
                           Margin="0,5,0,10">
                     <StackPanel Margin="10">
-                        <TextBlock Text="{Binding Haberlesme1.Alan1, StringFormat='Alan 1: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme1.Alan2, StringFormat='Alan 2: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme1.Alan3, StringFormat='Alan 3: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme1.Alan4, StringFormat='Alan 4: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme1.Alan5, StringFormat='Alan 5: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme1.Alan6, StringFormat='Alan 6: {0:F2}'}"/>
-                        <TextBlock Text="{Binding Haberlesme1.Alan7, StringFormat='Alan 7: {0:F2}'}"/>
+                        <TextBlock Text="{Binding Haberlesme1.Alan1, StringFormat='Alan 1: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme1.Alan2, StringFormat='Alan 2: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme1.Alan3, StringFormat='Alan 3: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme1.Alan4, StringFormat='Alan 4: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme1.Alan5, StringFormat='Alan 5: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme1.Alan6, StringFormat='Alan 6: {0:F2}'}" />
+                        <TextBlock Text="{Binding Haberlesme1.Alan7, StringFormat='Alan 7: {0:F2}'}" />
                     </StackPanel>
                 </GroupBox>
 
@@ -243,23 +264,23 @@
                 <GroupBox Header="Telemetri - Haberleşme 2"
                           Margin="0,5,0,10">
                     <StackPanel Margin="10">
-                        <TextBlock Text="{Binding Haberlesme2.Alan1, StringFormat='Alan 1: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme2.Alan2, StringFormat='Alan 2: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme2.Alan3, StringFormat='Alan 3: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme2.Alan4, StringFormat='Alan 4: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme2.Alan5, StringFormat='Alan 5: {0}'}"/>
-                        <TextBlock Text="{Binding Haberlesme2.Alan6, StringFormat='Alan 6: {0:F3}'}"/>
+                        <TextBlock Text="{Binding Haberlesme2.Alan1, StringFormat='Alan 1: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme2.Alan2, StringFormat='Alan 2: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme2.Alan3, StringFormat='Alan 3: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme2.Alan4, StringFormat='Alan 4: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme2.Alan5, StringFormat='Alan 5: {0}'}" />
+                        <TextBlock Text="{Binding Haberlesme2.Alan6, StringFormat='Alan 6: {0:F3}'}" />
                     </StackPanel>
                 </GroupBox>
 
                 <!-- Paket logları -->
                 <TextBlock Text="Gelen Paketler"
                            FontWeight="Bold"
-                           Margin="0,15,0,5"/>
+                           Margin="0,15,0,5" />
 
                 <ListBox ItemsSource="{Binding GelenPaketler}"
                          Height="200"
-                         AutomationProperties.AutomationId="GelenPaketlerListesi"/>
+                         AutomationProperties.AutomationId="GelenPaketlerListesi" />
 
             </StackPanel>
         </ScrollViewer>

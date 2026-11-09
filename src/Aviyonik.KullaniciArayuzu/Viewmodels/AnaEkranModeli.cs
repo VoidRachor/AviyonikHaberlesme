@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Net;
 using System.Windows;
 using Aviyonik.Haberlesme;
 using Aviyonik.Haberlesme.Tasiyicilar;
@@ -32,6 +33,8 @@ public partial class AnaEkranModeli : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(BaglantiyiKesCommand))]
     [NotifyCanExecuteChangedFor(nameof(KomutGonderCommand))]
     [NotifyCanExecuteChangedFor(nameof(AyarGonderCommand))]
+    [NotifyPropertyChangedFor(nameof(BaglantiAyarlariDegistirilebilir))]
+    [NotifyPropertyChangedFor(nameof(UdpYerelPortDegistirilebilir))]
     private bool _bagliMi;
     
     [ObservableProperty]
@@ -39,6 +42,8 @@ public partial class AnaEkranModeli : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(BaglantiyiKesCommand))]
     [NotifyCanExecuteChangedFor(nameof(KomutGonderCommand))]
     [NotifyCanExecuteChangedFor(nameof(AyarGonderCommand))]
+    [NotifyPropertyChangedFor(nameof(BaglantiAyarlariDegistirilebilir))]
+    [NotifyPropertyChangedFor(nameof(UdpYerelPortDegistirilebilir))]
     private bool _baglantiIslemiSuruyor;
     
     [ObservableProperty]
@@ -81,6 +86,13 @@ public partial class AnaEkranModeli : ObservableObject
     private bool _isaretIsiklariBekleme;
     
     public ObservableCollection<string> GelenPaketler { get; } = [];
+    
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UdpYerelPortDegistirilebilir))]
+    private bool _udpSecili;
+
+    [ObservableProperty]
+    private int _udpYerelPort = 5001;
 
     [RelayCommand(CanExecute = nameof(BaglanabilirMi))]
     private async Task BaglanAsync()
@@ -100,7 +112,10 @@ public partial class AnaEkranModeli : ObservableObject
 
         try
         {
-            var tasiyici = new TcpIstemciTasiyici(IpAdresi, Port);
+            IHaberlesmeTasiyici tasiyici = UdpSecili
+                ? new UdpTasiyici(new IPEndPoint(IPAddress.Loopback, UdpYerelPort), new IPEndPoint(IPAddress.Parse(IpAdresi), Port))
+                : new TcpIstemciTasiyici(IpAdresi, Port);
+            
             var yakalayici = new PaketYakalayici();
 
             yonetici = new HaberlesmeYoneticisi(tasiyici, yakalayici);
@@ -121,7 +136,9 @@ public partial class AnaEkranModeli : ObservableObject
             _paketSayilariIsleyicisi = sayiIsleyicisi;
 
             BagliMi = true;
-            BaglantiDurumu = "Bağlandı";
+            BaglantiDurumu = UdpSecili
+                ? $"UDP hazir (yerel: {UdpYerelPort}, hedef: {IpAdresi}:{Port})"
+                : "TCP baglandi";
             
             await TumIsikDurumlariniSorgulaAsync(yonetici);
         }
@@ -490,6 +507,10 @@ public partial class AnaEkranModeli : ObservableObject
             await DurumSorgulaAsync(yonetici, komutTipi);
         }
     }
+    
+    public bool BaglantiAyarlariDegistirilebilir => !BagliMi && !BaglantiIslemiSuruyor;
+
+    public bool UdpYerelPortDegistirilebilir => UdpSecili && BaglantiAyarlariDegistirilebilir;
     
     private void BeklemeDurumunuAyarla(AyarTipi ayarTipi, bool pending)
     {

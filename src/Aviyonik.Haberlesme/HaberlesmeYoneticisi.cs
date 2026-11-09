@@ -102,7 +102,7 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
                     }
                     finally
                     {
-                        _paketYakalayici.Sifirla();
+                        _paketYakalayici.DatagramiSonlandir();
                     }
                     break;
                 default:

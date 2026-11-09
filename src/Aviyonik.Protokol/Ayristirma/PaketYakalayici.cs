@@ -43,6 +43,7 @@ public sealed class PaketYakalayici
                 else if (gelenByte == PaketBasligi.Senkron1)
                 {
                     _durum = PaketYakalamaDurumu.Senkron2Bekleniyor;
+                    GecersizPaketSayisi++;
                 }
                 else
                 {
@@ -58,6 +59,7 @@ public sealed class PaketYakalayici
                 else if (gelenByte == PaketBasligi.Senkron1)
                 {
                     _durum = PaketYakalamaDurumu.Senkron2Bekleniyor;
+                    GecersizPaketSayisi++;
                 }
                 else
                 {
@@ -75,6 +77,7 @@ public sealed class PaketYakalayici
                 else if (gelenByte == PaketBasligi.Senkron1)
                 {
                     _durum = PaketYakalamaDurumu.Senkron2Bekleniyor;
+                    GecersizPaketSayisi++;
                 }
                 else
                 {
@@ -123,5 +126,15 @@ public sealed class PaketYakalayici
         _paketKimligi = default;
         _beklenenVeriUzunlugu = 0;
         _alinanVeriSayisi = 0;
+    }
+
+    public void DatagramiSonlandir()
+    {
+        if (_durum != PaketYakalamaDurumu.Senkron1Bekleniyor)
+        {
+            GecersizPaketSayisi++;
+        }
+        
+        Sifirla();
     }
 }

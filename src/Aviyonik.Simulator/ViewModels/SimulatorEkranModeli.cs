@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
 using Aviyonik.Haberlesme;
@@ -39,12 +40,25 @@ public partial class SimulatorEkranModeli : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BaslatCommand))]
     [NotifyCanExecuteChangedFor(nameof(DurdurCommand))]
+    [NotifyPropertyChangedFor(nameof(BaglantiAyarlariDegistirilebilir))]
+    [NotifyPropertyChangedFor(nameof(UdpHedefPortDegistirilebilir))]
     private bool _sunucuCalisiyor;
     
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BaslatCommand))]
     [NotifyCanExecuteChangedFor(nameof(DurdurCommand))]
+    [NotifyPropertyChangedFor(nameof(BaglantiAyarlariDegistirilebilir))]
+    [NotifyPropertyChangedFor(nameof(UdpHedefPortDegistirilebilir))]
     private bool _islemSuruyor;
+    
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UdpHedefPortDegistirilebilir))]
+    private bool _udpSecili;
+
+    [ObservableProperty]
+    private int _hedefPort = 5001;
+    
+    
     
     [RelayCommand(CanExecute = nameof(BaslatilabilirMi))]
     private async Task BaslatAsync()
@@ -59,7 +73,10 @@ public partial class SimulatorEkranModeli : ObservableObject
 
         try
         {
-            var tasiyici = new TcpSunucuTasiciyi(Port);
+            IHaberlesmeTasiyici tasiyici = UdpSecili 
+                ? new UdpTasiyici(new IPEndPoint(IPAddress.Loopback, Port), new IPEndPoint(IPAddress.Loopback, HedefPort))
+                : new TcpSunucuTasiciyi(Port);
+            
             var yakalayici = new PaketYakalayici();
             yonetici = new HaberlesmeYoneticisi(tasiyici, yakalayici);
             
@@ -89,7 +106,9 @@ public partial class SimulatorEkranModeli : ObservableObject
             _haberlesmeYoneticisi = yonetici;
             _telemetriTask = TelemetriDongusuAsync(yonetici, _telemetriCts.Token);
             SunucuCalisiyor = true;
-            SunucuDurumu = "TCP sunucusu dinliyor";
+            SunucuDurumu = UdpSecili
+                ? $"UDP hazir (yerel: {Port}, hedef {HedefPort})"
+                : $"TCP sunucusu {Port} portunda dinliyor.";
         }
         catch (Exception e)
         {
@@ -261,6 +280,10 @@ public partial class SimulatorEkranModeli : ObservableObject
     private bool BaslatilabilirMi() => !SunucuCalisiyor && !IslemSuruyor;
 
     private bool DurdurulabilirMi() => SunucuCalisiyor && !IslemSuruyor;
+    
+    public bool BaglantiAyarlariDegistirilebilir => !SunucuCalisiyor && !IslemSuruyor;
+    
+    public bool UdpHedefPortDegistirilebilir => UdpSecili && BaglantiAyarlariDegistirilebilir;
     
     private async Task KaynaklariTemizleAsync(HaberlesmeYoneticisi? yonetici)
     {

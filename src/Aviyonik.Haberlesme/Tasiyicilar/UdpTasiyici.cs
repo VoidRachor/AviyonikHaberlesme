@@ -40,7 +40,13 @@ public class UdpTasiyici : IHaberlesmeTasiyici
             {
                 _lifeTimeCts = new CancellationTokenSource();
                 _client = new UdpClient(_yerelEndPoint);
-                
+
+                if (OperatingSystem.IsWindows())
+                {
+                    const int sioUdpConnReset = -1744830452;
+                    _client.Client.IOControl((IOControlCode)sioUdpConnReset, [0, 0, 0, 0], null);
+                }
+
                 Durum = HaberlesmeDurumu.Baglandi;
                 
                 _receiveTask = VeriAlmaDongusuAsync(_client, _lifeTimeCts.Token);
@@ -73,7 +79,9 @@ public class UdpTasiyici : IHaberlesmeTasiyici
             throw new InvalidOperationException("Tasiyici bagli degil");
         }
 
-        await client.SendAsync(veri, _hedefEndPoint, cancellationToken);
+        var gonderilenByte = await client.SendAsync(veri, _hedefEndPoint, cancellationToken);
+        
+        System.Diagnostics.Debug.WriteLine($"UDP GONDERIM TAMAMLANDI: {gonderilenByte}/{veri.Length} byte");
     }
 
     public async Task DurdurAsync()
@@ -124,7 +132,17 @@ public class UdpTasiyici : IHaberlesmeTasiyici
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var sonuc = await client.ReceiveAsync(cancellationToken);
+                UdpReceiveResult sonuc;
+
+                try
+                {
+                    sonuc = await client.ReceiveAsync(cancellationToken);
+                }
+                catch (SocketException ex) when (ex.SocketErrorCode == SocketError.ConnectionReset && !cancellationToken.IsCancellationRequested)
+                {
+                    System.Diagnostics.Debug.WriteLine("UDP ICMP Port Ulasilamaz Hatasi alindi dinleme devam ediyor");
+                    continue;
+                }
 
                 if (!sonuc.RemoteEndPoint.Equals(_hedefEndPoint))
                 {
@@ -146,11 +164,22 @@ public class UdpTasiyici : IHaberlesmeTasiyici
         {
             // Kapanis sirasinda socket hatasi
         }
+        catch (SocketException ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"UDP SOCKET HATASI: {ex.SocketErrorCode} - {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"UDP RECEIVE HATASI: {ex}");
+        }
         finally
         {
             if (Durum == HaberlesmeDurumu.Baglandi)
             {
                 Durum = HaberlesmeDurumu.Hata;
+                OturumSonlandi?.Invoke();
             }
         }
     }

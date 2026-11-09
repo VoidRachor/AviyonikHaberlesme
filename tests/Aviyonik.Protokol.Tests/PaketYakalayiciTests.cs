@@ -170,4 +170,65 @@ public class PaketYakalayiciTests
         Assert.Equal(1, yakalayici.GecerliPaketSayisi);
         Assert.Equal(0, yakalayici.GecersizPaketSayisi);
     }
+    
+    [Fact]
+    public void DatagramiSonlandir_EksikPaket_GecersizSayaciArtirmali()
+    {
+        var yakalayici = new PaketYakalayici();
+        var paketler = new List<AlinanPaket>();
+
+        yakalayici.PaketAlindi += paketler.Add;
+
+        var frame = PaketSerilestiricisi.Serilestir(PaketKimligi.KomutPaket, [0x07]);
+
+        // CRC byte'ı eksik.
+        yakalayici.Besle(frame.AsSpan(0, frame.Length - 1));
+        yakalayici.DatagramiSonlandir();
+
+        Assert.Empty(paketler);
+        Assert.Equal(0, yakalayici.GecerliPaketSayisi);
+        Assert.Equal(1, yakalayici.GecersizPaketSayisi);
+    }
+    
+    [Fact]
+    public void DatagramiSonlandir_IkiDatagramaBolunenPaket_Birlestirilmemeli()
+    {
+        var yakalayici = new PaketYakalayici();
+        var paketler = new List<AlinanPaket>();
+
+        yakalayici.PaketAlindi += paketler.Add;
+
+        var frame = PaketSerilestiricisi.Serilestir(PaketKimligi.KomutPaket, [0x07]);
+
+        // İlk datagram: başlık + payload, CRC eksik.
+        yakalayici.Besle(frame.AsSpan(0, frame.Length - 1));
+        yakalayici.DatagramiSonlandir();
+
+        // İkinci datagram: yalnızca kalan CRC byte'ı.
+        yakalayici.Besle(frame.AsSpan(frame.Length - 1));
+        yakalayici.DatagramiSonlandir();
+
+        Assert.Empty(paketler);
+        Assert.Equal(0, yakalayici.GecerliPaketSayisi);
+        Assert.Equal(1, yakalayici.GecersizPaketSayisi);
+    }
+    
+    [Fact]
+    public void DatagramiSonlandir_TamPaket_GecersizSayaciArtirmamali()
+    {
+        var yakalayici = new PaketYakalayici();
+        var paketler = new List<AlinanPaket>();
+
+        yakalayici.PaketAlindi += paketler.Add;
+
+        var frame = PaketSerilestiricisi.Serilestir(PaketKimligi.KomutPaket, [0x07]);
+
+        yakalayici.Besle(frame);
+        yakalayici.DatagramiSonlandir();
+
+        Assert.Single(paketler);
+        Assert.Equal(1, yakalayici.GecerliPaketSayisi);
+        Assert.Equal(0, yakalayici.GecersizPaketSayisi);
+    }
+    
 }

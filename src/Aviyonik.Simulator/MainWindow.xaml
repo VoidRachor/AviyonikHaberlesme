@@ -1,7 +1,11 @@
-﻿<Window x:Class="Aviyonik.Simulator.MainWindow"
+﻿
+<Window x:Class="Aviyonik.Simulator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Aviyonik Simulator" Height="450" Width="800">
+        Title="Aviyonik Simulator"
+        Height="450"
+        Width="800">
+
     <Grid Margin="20">
         <StackPanel>
 
@@ -10,11 +14,28 @@
                        FontWeight="Bold"
                        Margin="0,0,0,20"/>
 
-            <TextBlock Text="TCP Port"/>
+            <!-- TCP / UDP seçimi -->
+            <CheckBox Content="UDP Kullan"
+                      IsChecked="{Binding UdpSecili}"
+                      IsEnabled="{Binding BaglantiAyarlariDegistirilebilir}"
+                      Margin="0,0,0,15"
+                      AutomationProperties.AutomationId="ChkUdpMode"/>
+
+            <!-- Yerel port -->
+            <TextBlock Text="Yerel Port"/>
 
             <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding BaglantiAyarlariDegistirilebilir}"
                      Margin="0,5,0,15"
                      AutomationProperties.AutomationId="SimulatorPort"/>
+
+            <!-- UDP hedef portu -->
+            <TextBlock Text="UDP Hedef Port"/>
+
+            <TextBox Text="{Binding HedefPort, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding UdpHedefPortDegistirilebilir}"
+                     Margin="0,5,0,15"
+                     AutomationProperties.AutomationId="UdpHedefPort"/>
 
             <StackPanel Orientation="Horizontal">
 
