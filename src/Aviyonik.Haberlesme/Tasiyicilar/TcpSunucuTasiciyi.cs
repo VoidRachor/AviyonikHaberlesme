@@ -172,15 +172,15 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
                 {
                     client?.Dispose();
                     _client = null;
+                    
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        Durum = HaberlesmeDurumu.Dinleniyor;
+                    }
 
                     if (client != null)
                     {
                         OturumSonlandi?.Invoke();
-                    }
-
-                    if (!cancellationToken.IsCancellationRequested)
-                    {
-                        Durum = HaberlesmeDurumu.Dinleniyor;
                     }
                 }
             }

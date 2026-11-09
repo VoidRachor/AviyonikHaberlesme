@@ -1,7 +1,9 @@
 ﻿using Aviyonik.Haberlesme.enums;
 using Aviyonik.Haberlesme.Tasiyicilar;
 using Aviyonik.Protokol.Ayristirma;
+using Aviyonik.Protokol.enums;
 using Aviyonik.Protokol.Paketler;
+using Aviyonik.Protokol.Serilestirme;
 
 namespace Aviyonik.Haberlesme;
 
@@ -14,6 +16,10 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
     private bool _disposed = false;
     
     public event Action<AlinanPaket>? PaketAlindi;
+    public event Action? OturumSonlandi;
+    public readonly record struct PaketSayilari(int Gecerli, int Gecersiz);
+    public event Action<PaketSayilari>? PaketSayilariDegisti;
+    public bool BagliMi => _tasiyici.BagliMi;
     
     public HaberlesmeYoneticisi(IHaberlesmeTasiyici tasiyici, PaketYakalayici paketYakalayici)
     {
@@ -76,8 +82,13 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
 
     private void VeriAlindi(ReadOnlyMemory<byte> veri)
     {
+        PaketSayilari? yeniPaketSayilari = null;
+        
         lock (_yakalayiciKilit)
         {
+            var oncekiGecerli = _paketYakalayici.GecerliPaketSayisi;
+            var oncekiGecersiz = _paketYakalayici.GecersizPaketSayisi;
+            
             switch (_tasiyici.VeriAktarimTuru)
             {
                 case VeriAktarimTuru.Akis:
@@ -97,6 +108,19 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+            
+            var yeniGecerli = _paketYakalayici.GecerliPaketSayisi;
+            var yeniGecersiz = _paketYakalayici.GecersizPaketSayisi;
+            
+            if (oncekiGecerli != yeniGecerli || oncekiGecersiz != yeniGecersiz)
+            {
+                yeniPaketSayilari = new PaketSayilari(yeniGecerli, yeniGecersiz);
+            }
+        }
+
+        if (yeniPaketSayilari != null)
+        {
+            PaketSayilariDegisti?.Invoke(yeniPaketSayilari.Value);
         }
     }
 
@@ -111,6 +135,8 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
         {
            _paketYakalayici.Sifirla();
         }
+        
+        OturumSonlandi?.Invoke();
     }
 
     public async ValueTask DisposeAsync()
@@ -144,5 +170,14 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
         {
             _lifeCycleLock.Release();
         }
+    }
+
+    public async Task GonderAsync(PaketKimligi kimlik, ReadOnlyMemory<byte> veri, CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed,this);
+
+        var paket = PaketSerilestiricisi.Serilestir(kimlik, veri.Span);
+        
+        await _tasiyici.GonderAsync(paket, cancellationToken);
     }
 }

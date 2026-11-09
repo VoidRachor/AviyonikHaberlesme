@@ -6,9 +6,8 @@ namespace Aviyonik.Protokol.Ayristirma;
 public sealed class PaketYakalayici
 {
     public event Action<AlinanPaket>? PaketAlindi;
-    
-    public long GecerliPaketSayisi { get; private set; }
-    public long GecersizPaketSayisi { get; private set; }
+    public int GecerliPaketSayisi { get; private set; }
+    public int GecersizPaketSayisi { get; private set; }
     
     private PaketKimligi _paketKimligi;
     private PaketYakalamaDurumu _durum = PaketYakalamaDurumu.Senkron1Bekleniyor;
