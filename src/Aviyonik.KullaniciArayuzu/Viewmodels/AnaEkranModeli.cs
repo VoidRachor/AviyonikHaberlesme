@@ -9,6 +9,8 @@ using Aviyonik.Protokol.Paketler;
 using Aviyonik.Protokol.Serilestirme;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using KullaniciArayuzu;
+using KullaniciArayuzu.Loglama;
 
 namespace Aviyonik.KullaniciArayuzu.Viewmodels;
 
@@ -94,6 +96,35 @@ public partial class AnaEkranModeli : ObservableObject
     [ObservableProperty]
     private int _udpYerelPort = 5001;
 
+    private readonly TelemetriLogKaydedici _logKaydedici = new();
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(KaydiBaslatCommand))]
+    [NotifyCanExecuteChangedFor(nameof(KaydiDurdurCommand))]
+    private bool _kayitAktif;
+    
+    [ObservableProperty]
+    private string _kayitDurumu = "Kayit Yapilmiyor";
+    
+    private bool KayitBaslatilabilirMi() => !KayitAktif;
+    
+    private bool KayitDurdurulabilirMi() => KayitAktif;
+    
+    private readonly TelemetriLogOynatici _logOynatici = new();
+    
+    [ObservableProperty]
+    private string? _secilenLogDosyasi;
+    
+    [ObservableProperty]
+    private string _oynatmaDurumu = "Durduruldu";
+
+    public AnaEkranModeli()
+    {
+        _logOynatici.PaketOynatildi += LogPaketOynatildi;
+        _logOynatici.OynatmaTamamlandi += LogOynatmaTamamlandi;
+        _logOynatici.OynatmaHatasi += LogOynatmaHatasi;
+    }
+    
     [RelayCommand(CanExecute = nameof(BaglanabilirMi))]
     private async Task BaglanAsync()
     {
@@ -302,9 +333,44 @@ public partial class AnaEkranModeli : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(KayitBaslatilabilirMi))]
+    private async Task KaydiBaslatAsync()
+    {
+        try
+        {
+            await _logKaydedici.BaslatAsync();
+            
+            KayitAktif = true;
+            KayitDurumu = $"Kayit devam ediyor: {_logKaydedici.DosyaYolu}";
+        }
+        catch (Exception e)
+        {
+            KayitDurumu = $"Kayit baslatilirken hata: {e.Message}";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(KayitDurdurulabilirMi))]
+    private async Task KaydiDurdurAsync()
+    {
+        try
+        {
+            await _logKaydedici.DurdurAsync();
+
+            KayitDurumu = $"Kayit tamamlandi: {_logKaydedici.DosyaYolu}";
+        }
+        catch (Exception e)
+        {
+            KayitDurumu = $"Kayit durdurulurken hata: {e.Message}";
+        }
+        finally
+        {
+            KayitAktif = false;
+        }
+    }
+
     private bool BaglanabilirMi()
     {
-        return !BagliMi && !BaglantiIslemiSuruyor;
+        return !BagliMi && !BaglantiIslemiSuruyor && _logOynatici.Durum == global::KullaniciArayuzu.enums.OynatmaDurumu.Durduruldu;
     }
 
     private bool BaglantiKesilebilirMi()
@@ -377,6 +443,24 @@ public partial class AnaEkranModeli : ObservableObject
 
     private void PaketAlindi(HaberlesmeYoneticisi yonetici, AlinanPaket paket)
     {
+        if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
+        {
+            return;            
+        }
+
+        if (paket.kimlik is PaketKimligi.HaberlesmePaket1 or PaketKimligi.HaberlesmePaket2)
+        {
+            if (_logKaydedici.KayitAktif)
+            {
+                var kayit = new TelemetriLogKaydi(DateTimeOffset.UtcNow, paket.kimlik, Convert.ToHexString(paket.veri));
+
+                if (!_logKaydedici.Kaydet(kayit) && _logKaydedici.KayitAktif)
+                {
+                    Application.Current.Dispatcher.BeginInvoke(new Action(() => KayitDurumu = "UYARI: Telemetri kaydi kuyruga alinamadi."));
+                }
+            }
+        }
+        
         Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
@@ -537,5 +621,124 @@ public partial class AnaEkranModeli : ObservableObject
         TaksiIsiklariBekleme = false;
         NavigasyonIsiklariBekleme = false;
         IsaretIsiklariBekleme = false;
+    }
+    
+    [RelayCommand]
+    private void LogDosyasiSec()
+    {
+        if (_logOynatici.Durum != global::KullaniciArayuzu.enums.OynatmaDurumu.Durduruldu)
+        {
+            return;
+        }
+        
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Telemetri Log Dosyası Seç",
+            Filter = "JSONL Dosyaları (*.jsonl)|*.jsonl",
+            InitialDirectory = DosyaYollari.LogKlasoru
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            SecilenLogDosyasi = dialog.FileName;
+            OynatmaDurumu = "Dosya seçildi";
+        }
+    }
+
+    [RelayCommand]
+    private async Task LogOynatAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SecilenLogDosyasi))
+        {
+            return;
+        }
+        
+        // Bağlantı kurulurken de playback başlatılmamalı.
+        if (BagliMi || BaglantiIslemiSuruyor)
+        {
+            OynatmaDurumu = "Önce bağlantıyı kapatın.";
+            return;
+        }
+
+        try
+        {
+            await _logOynatici.BaslatAsync(SecilenLogDosyasi);
+            
+            GelenPaketler.Clear();
+            Haberlesme1 = null;
+            Haberlesme2 = null;
+            
+            OynatmaDurumu = "Oynatılıyor";
+            BaglanCommand.NotifyCanExecuteChanged();
+        }
+        catch (Exception ex)
+        {
+            OynatmaDurumu = $"Oynatma hatası: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void LogDuraklat()
+    {
+        _logOynatici.Duraklat();
+        OynatmaDurumu = "Duraklatıldı";
+    }
+
+    [RelayCommand]
+    private void LogDevamEt()
+    {
+        _logOynatici.DevamEt();
+        OynatmaDurumu = "Oynatılıyor";
+    }
+
+    [RelayCommand]
+    private async Task LogDurdurAsync()
+    {
+        await _logOynatici.DurdurAsync();
+        OynatmaDurumu = "Durduruldu";
+        BaglanCommand.NotifyCanExecuteChanged();
+    }
+
+    private void LogPaketOynatildi(TelemetriLogKaydi kayit)
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            var veri = Convert.FromHexString(kayit.Veri);
+
+            switch (kayit.PaketKimligi)
+            {
+                case PaketKimligi.HaberlesmePaket1:
+                    Haberlesme1 = HaberlesmePaket1Serilestiricisi.Deserilestir(veri);
+                    break;
+                case PaketKimligi.HaberlesmePaket2:
+                    Haberlesme2 = HaberlesmePaket2Serilestiricisi.Deserilestir(veri);
+                    break;
+            }
+            
+            GelenPaketler.Add($"{kayit.Zaman:HH:mm:ss.fff} | LOG | Paket: {kayit.PaketKimligi}");
+            
+            if (GelenPaketler.Count > 200)
+            {
+                GelenPaketler.RemoveAt(0);
+            }
+        });
+    }
+
+    private void LogOynatmaTamamlandi()
+    {
+        Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            OynatmaDurumu = "Oynatma tamamlandı";
+            BaglanCommand.NotifyCanExecuteChanged();
+        }));
+    }
+    
+    private void LogOynatmaHatasi(Exception ex)
+    {
+        Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            OynatmaDurumu = $"Oynatma hatası: {ex.Message}";
+            BaglanCommand.NotifyCanExecuteChanged();
+        }));
     }
 }

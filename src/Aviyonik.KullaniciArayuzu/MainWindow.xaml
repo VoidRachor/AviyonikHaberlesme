@@ -20,8 +20,6 @@
                            Margin="0,0,0,20" />
 
                 <!-- Bağlantı -->
-
-                <!-- Bağlantı -->
                 <GroupBox Header="Bağlantı" Margin="0,0,0,10">
                     <StackPanel Margin="10">
 
@@ -73,8 +71,90 @@
 
                     </StackPanel>
                 </GroupBox>
+                
+                <!-- Telemetri Log Kaydı -->
+                <GroupBox Header="Telemetri Log Kaydı"
+                          Margin="0,0,0,10">
+                    <StackPanel Margin="10">
 
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Kaydı Başlat"
+                                    Command="{Binding KaydiBaslatCommand}"
+                                    AutomationProperties.AutomationId="BtnKaydiBaslat"
+                                    Width="120"
+                                    Margin="0,0,10,0" />
 
+                            <Button Content="Kaydı Durdur"
+                                    Command="{Binding KaydiDurdurCommand}"
+                                    AutomationProperties.AutomationId="BtnKaydiDurdur"
+                                    Width="120" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding KayitDurumu}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,10,0,0" />
+
+                    </StackPanel>
+                </GroupBox>
+                
+                
+                <!-- Telemetri Log Oynatma -->
+                <GroupBox Header="Telemetri Log Oynatma"
+                          Margin="0,0,0,10">
+
+                    <StackPanel Margin="10">
+
+                        <TextBlock Text="Seçilen Log Dosyası"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,5" />
+
+                        <TextBlock Text="{Binding SecilenLogDosyasi,
+                          TargetNullValue=Henüz dosya seçilmedi}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,10" />
+
+                        <WrapPanel>
+
+                            <Button Content="Dosya Seç"
+                                    Command="{Binding LogDosyasiSecCommand}"
+                                    AutomationProperties.AutomationId="BtnLogDosyasiSec"
+                                    Width="110"
+                                    Margin="0,0,10,8" />
+
+                            <Button Content="Oynat"
+                                    Command="{Binding LogOynatCommand}"
+                                    AutomationProperties.AutomationId="BtnLogOynat"
+                                    Width="90"
+                                    Margin="0,0,10,8" />
+
+                            <Button Content="Duraklat"
+                                    Command="{Binding LogDuraklatCommand}"
+                                    AutomationProperties.AutomationId="BtnLogDuraklat"
+                                    Width="90"
+                                    Margin="0,0,10,8" />
+
+                            <Button Content="Devam Et"
+                                    Command="{Binding LogDevamEtCommand}"
+                                    AutomationProperties.AutomationId="BtnLogDevamEt"
+                                    Width="90"
+                                    Margin="0,0,10,8" />
+
+                            <Button Content="Durdur"
+                                    Command="{Binding LogDurdurCommand}"
+                                    AutomationProperties.AutomationId="BtnLogDurdur"
+                                    Width="90"
+                                    Margin="0,0,10,8" />
+
+                        </WrapPanel>
+
+                        <TextBlock Text="{Binding OynatmaDurumu}"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,5,0,0" />
+
+                    </StackPanel>
+                </GroupBox>
+                
                 <!-- Paket sayaçları -->
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
 

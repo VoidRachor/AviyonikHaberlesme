@@ -166,13 +166,11 @@ public class UdpTasiyici : IHaberlesmeTasiyici
         }
         catch (SocketException ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"UDP SOCKET HATASI: {ex.SocketErrorCode} - {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"UDP soket hatasi: {ex.SocketErrorCode} - {ex.Message}");
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"UDP RECEIVE HATASI: {ex}");
+            System.Diagnostics.Debug.WriteLine($"UDP Veri Alim Hatasi: {ex}");
         }
         finally
         {

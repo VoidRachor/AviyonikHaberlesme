@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
@@ -21,7 +22,7 @@ public partial class SimulatorEkranModeli : ObservableObject
     private Action<AlinanPaket>? _paketAlindiIsleyicisi;
     private Channel<AlinanPaket>? _paketKanali;
     private Task? _paketIslemeTask;
-    private uint _sistemZamani = 1;
+    private readonly Stopwatch _sistemSaati = Stopwatch.StartNew();
 
     private readonly Dictionary<AyarTipi, float> _ayarlar = new()
     {
@@ -167,8 +168,7 @@ public partial class SimulatorEkranModeli : ObservableObject
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                var gecerliSistemZamani = _sistemZamani;
-                _sistemZamani = unchecked(_sistemZamani + 1);
+                var gecerliSistemZamani = unchecked((uint)(1 + _sistemSaati.ElapsedMilliseconds / 200));
                 
                 if (!yonetici.BagliMi)
                 {
@@ -177,7 +177,7 @@ public partial class SimulatorEkranModeli : ObservableObject
 
                 try
                 {
-                    var paket1 = new Haberlesme1Paketi(10, 11, 12, 1000, 2000, 12.5f, 45.75f);
+                    var paket1 = new Haberlesme1Paketi(17, 26, 5, -435, 7099, 1.27f, 42.68f); //dokumantasyonda belirtilen 5.veri 72635 int16 a sigmadigindan 7099 yazildi.
                     var veri1 = HaberlesmePaket1Serilestiricisi.Serilestir(paket1);
                     await yonetici.GonderAsync(PaketKimligi.HaberlesmePaket1, veri1, cancellationToken);
 
@@ -268,7 +268,7 @@ public partial class SimulatorEkranModeli : ObservableObject
                 }
                 catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Paket isleme hatasi: {ex.Message}");
+                    Debug.WriteLine($"Paket isleme hatasi: {ex.Message}");
                 }
             }
         }
