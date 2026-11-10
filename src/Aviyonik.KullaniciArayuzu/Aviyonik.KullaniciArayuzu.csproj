@@ -19,4 +19,10 @@
       <PackageReference Include="MatFileHandler" Version="1.3.0" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Update="Test\varsayilan-test.json"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>

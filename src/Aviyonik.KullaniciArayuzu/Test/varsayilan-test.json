@@ -1,0 +1,35 @@
+﻿{
+  "testAdi": "Aviyonik Haberleşme Kabul Testi",
+  "hataDurumundaDurdur": true,
+  "adimlar": [
+    {
+      "id": "T01",
+      "tip": "HaberlesmeKontrol",
+      "aciklama": "Haberleşme paketleri 1 ve 2 geliyor mu?",
+      "beklenenPaketler": [3, 4],
+      "ZamanAsimiMs": 5000
+    },
+    {
+      "id": "T02",
+      "tip": "KomutGonder",
+      "aciklama": "İniş ışıklarını aç",
+      "automationId": "BtnLandingLightsOn",
+      "beklenenGeriBesleme": {
+        "cevapTipi": "Komut1",
+        "cevapDegeri": 1
+      },
+      "ZamanAsimiMs": 3000
+    },
+    {
+      "id": "T03",
+      "tip": "AyarGonder",
+      "aciklama": "Taksi ışıklarını aç",
+      "automationId": "ChkTaxiLights",
+      "beklenenGeriBesleme": {
+        "cevapTipi": "Ayar2",
+        "cevapDegeri": 1
+      },
+      "ZamanAsimiMs": 3000
+    }
+  ]
+}

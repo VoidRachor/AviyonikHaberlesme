@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using KullaniciArayuzu;
 using KullaniciArayuzu.Loglama;
 using KullaniciArayuzu.Matlab;
+using KullaniciArayuzu.Otomasyon;
 
 namespace Aviyonik.KullaniciArayuzu.Viewmodels;
 
@@ -118,6 +119,9 @@ public partial class AnaEkranModeli : ObservableObject
     
     [ObservableProperty]
     private string _oynatmaDurumu = "Durduruldu";
+    
+    private readonly TestPaketGozlemcisi _testPaketGozlemcisi = new();
+    public TestPaketGozlemcisi TestPaketGozlemcisi => _testPaketGozlemcisi;
 
     public AnaEkranModeli()
     {
@@ -485,13 +489,17 @@ public partial class AnaEkranModeli : ObservableObject
                 {
                     case PaketKimligi.HaberlesmePaket1:
                         Haberlesme1 = HaberlesmePaket1Serilestiricisi.Deserilestir(paket.veri);
+                        _testPaketGozlemcisi.TelemetriBildir(PaketKimligi.HaberlesmePaket1);
                         break;
                     case PaketKimligi.HaberlesmePaket2:
                         Haberlesme2 = HaberlesmePaket2Serilestiricisi.Deserilestir(paket.veri);
+                        _testPaketGozlemcisi.TelemetriBildir(PaketKimligi.HaberlesmePaket2);
                         break;
                     case PaketKimligi.GeriBeslemePaket:
                         var geriBesleme = GeriBeslemePaketSerilestiricisi.Deserilestir(paket.veri);
                         GeriBeslemePaketi = geriBesleme;
+                        
+                        _testPaketGozlemcisi.GeriBeslemeBildir(geriBesleme);
 
                         if (geriBesleme.CevapTipi is CevapTipi.Ayar1 or CevapTipi.Ayar2 or CevapTipi.Ayar3 or CevapTipi.Ayar4)
                         {
