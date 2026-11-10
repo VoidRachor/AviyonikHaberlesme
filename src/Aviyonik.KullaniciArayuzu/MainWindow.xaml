@@ -155,6 +155,28 @@
                     </StackPanel>
                 </GroupBox>
                 
+                <!-- MATLAB Dönüşümü -->
+                <GroupBox Header="MATLAB Dönüşümü"
+                          Margin="0,0,0,10">
+
+                    <StackPanel Margin="10">
+
+                        <TextBlock
+                            Text="Kaydedilmiş telemetri log dosyasını MATLAB formatına dönüştür."
+                            TextWrapping="Wrap"
+                            Margin="0,0,0,10" />
+
+                        <Button
+                            Content="MATLAB'a Dönüştür"
+                            Command="{Binding MatlabDonusturucuCommand}"
+                            AutomationProperties.AutomationId="BtnMatlabDonustur"
+                            Width="170"
+                            HorizontalAlignment="Left"
+                            Padding="10,6" />
+
+                    </StackPanel>
+                </GroupBox>
+                
                 <!-- Paket sayaçları -->
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
 

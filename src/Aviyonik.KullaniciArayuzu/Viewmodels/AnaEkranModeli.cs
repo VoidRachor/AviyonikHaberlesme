@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KullaniciArayuzu;
 using KullaniciArayuzu.Loglama;
+using KullaniciArayuzu.Matlab;
 
 namespace Aviyonik.KullaniciArayuzu.Viewmodels;
 
@@ -740,5 +741,33 @@ public partial class AnaEkranModeli : ObservableObject
             OynatmaDurumu = $"Oynatma hatası: {ex.Message}";
             BaglanCommand.NotifyCanExecuteChanged();
         }));
+    }
+
+    [RelayCommand]
+    private async Task MatlabDonusturucuAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "MATLAB'a donusturulcek log dosyasini sec",
+            Filter = "JSONL Dosyalari (*.jsonl)|*.jsonl"
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var donusturucu = new TelemetriMatlabDonusturucu();
+            
+            var raporDosyasi = await Task.Run(() => donusturucu.Donustur(dialog.FileName));
+            
+            MessageBox.Show($"MATLAB raporu basariyla olusturuldu: {raporDosyasi}", "MATLAB Raporu", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show($"MATLAB raporu olusturulurken hata: {e.Message}", "MATLAB Raporu Hatasi", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }
