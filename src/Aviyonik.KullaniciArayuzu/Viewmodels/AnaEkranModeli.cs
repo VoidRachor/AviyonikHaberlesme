@@ -16,6 +16,10 @@ using KullaniciArayuzu.Otomasyon;
 
 namespace Aviyonik.KullaniciArayuzu.Viewmodels;
 
+/// <summary>
+/// Aviyonik kullanıcı arayüzünün haberleşme, telemetri, komut ve ayar işlemlerini yöneten ana ViewModel sınıfıdır
+/// TCP/UDP bağlantı yaşam döngüsünü yönetir ve alınan paketleri kullanıcı arayüzüne yansıtır ve geri beslemelere göre kontrol durumlarını günceller.
+/// </summary>
 public partial class AnaEkranModeli : ObservableObject
 {
     private HaberlesmeYoneticisi? _haberlesmeYoneticisi;
@@ -136,6 +140,9 @@ public partial class AnaEkranModeli : ObservableObject
         _logOynatici.OynatmaHatasi += LogOynatmaHatasi;
     }
     
+    /// <summary>
+    /// Seçilen TCP/UDP taşıyıcısını oluşturur paket yakalayıcıyı haberleşme yöneticisine bağlar ve iletişimi başlatır.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(BaglanabilirMi))]
     private async Task BaglanAsync()
     {
@@ -222,6 +229,9 @@ public partial class AnaEkranModeli : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Aktif haberleşme bağlantısını sonlandırır, event aboneliklerini kaldırır ve bağlantıya ait kaynakları serbest bırakır.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(BaglantiKesilebilirMi))]
     private async Task BaglantiyiKesAsync()
     {
@@ -318,7 +328,9 @@ public partial class AnaEkranModeli : ObservableObject
             System.Diagnostics.Debug.WriteLine($"Ayar gonderilirken hata: {e.Message}");
         }
     }
-    
+    /// <summary>
+    /// Belirtilen ayar için 0 veya 1 değerini haberleşme kanalı üzerinden gönderir.
+    /// </summary>
     public async Task AyarDegeriGonderAsync(AyarTipi ayarTipi, float deger)
     {
         if (deger is not (0.0f or 1.0f))
@@ -422,6 +434,10 @@ public partial class AnaEkranModeli : ObservableObject
         _ = Application.Current.Dispatcher.BeginInvoke(new Action(() => _ = BeklenmedikKopmaAsync(yonetici)));
     }
     
+    /// <summary>
+    /// Beklenmedik bağlantı kopmalarında aktif oturumu temizler ve kullanıcı arayüzünün bağlantı durumunu günceller.
+    /// </summary>
+    /// <param name="yonetici"></param>
     private async Task BeklenmedikKopmaAsync(HaberlesmeYoneticisi yonetici)
     {
         if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
@@ -475,8 +491,12 @@ public partial class AnaEkranModeli : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Haberleşme katmanından gelen paketleri işler ve ilgili ViewModel özelliklerini günceller.
+    /// </summary>
     private void PaketAlindi(HaberlesmeYoneticisi yonetici, AlinanPaket paket)
     {
+        // Bağlantı değişmişse önceki oturumdan gelen paket mevcut kullanıcı arayüzüne uygulanmaz.
         if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
         {
             return;            
@@ -494,7 +514,7 @@ public partial class AnaEkranModeli : ObservableObject
                 }
             }
         }
-        
+        // Paket alma bildirimi UI thread'i dışında gelebilir. Dispatcher aracılığıyla güncellenir.
         Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!ReferenceEquals(_haberlesmeYoneticisi, yonetici))
@@ -683,6 +703,9 @@ public partial class AnaEkranModeli : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Seçilen JSONL telemetri kaydının oynatılmasını başlatır. Canlı bağlantı durumunda oynatma başlatılmaz.
+    /// </summary>
     [RelayCommand]
     private async Task LogOynatAsync()
     {
@@ -737,6 +760,9 @@ public partial class AnaEkranModeli : ObservableObject
         BaglanCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>
+    /// Log dosyasından oynatılan telemetri paketini ayrıştırarak kullanıcı arayüzünde görüntüler.
+    /// </summary>
     private void LogPaketOynatildi(TelemetriLogKaydi kayit)
     {
         Application.Current.Dispatcher.Invoke(() =>
@@ -780,6 +806,9 @@ public partial class AnaEkranModeli : ObservableObject
         }));
     }
 
+    /// <summary>
+    /// Kullanıcının seçtiği JSONL telemetri dosyasını MATLAB MAT-File v5 formatına dönüştürür.
+    /// </summary>
     [RelayCommand]
     private async Task MatlabDonusturucuAsync()
     {

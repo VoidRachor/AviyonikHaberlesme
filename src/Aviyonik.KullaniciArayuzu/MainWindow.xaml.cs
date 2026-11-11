@@ -11,6 +11,10 @@ using KullaniciArayuzu.Otomasyon;
 
 namespace KullaniciArayuzu;
 
+/// <summary>
+/// Kullanıcı arayüzündeki otomasyon testlerinin başlatılmasını kontrol edilmesini
+/// ve sonuçlarının görüntülenmesini sağlar.
+/// </summary>
 public partial class MainWindow : Window
 {
     private readonly TestYurutucu _testYurutucu;
@@ -38,10 +42,15 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>
+    /// Test adımlarını belirtilen WPF kontrolünü AutomationId üzerinden bularak
+    /// ilgili komut veya ayar gönderme işlemini gerçekleştirir.
+    /// </summary>
     private async Task KontrolCalistirAsync(TestAdimi adim, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Kontrolün bulunması ve durumun doğrulanması
         var kontrol = await Dispatcher.InvokeAsync(() =>
         {
             var bulunan = KontrolBul(this, adim.AutomationId);
@@ -83,6 +92,9 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// WPF kontrolüne bağşı asenkron MVVM komutunu çalıştırır ve komutun sonucunu bekler.
+    /// </summary>
     private static async Task KomutCalistirAsync(ButtonBase kontrol)
     {
         var komut = kontrol.Command;
@@ -101,6 +113,9 @@ public partial class MainWindow : Window
         await asyncKomut.ExecuteAsync(parametre);
     }
 
+    /// <summary>
+    /// WPF Visual Tree üzerinden AutomationId ile kontrol bulur.
+    /// </summary>
     private static FrameworkElement? KontrolBul(DependencyObject element, string automationId)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
@@ -123,6 +138,9 @@ public partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>
+    /// Varsayılan test senaryosunu okuyup doğrular test adımlarını çalıştırır ve tamamlanan testin PDF raporunu oluşturur.
+    /// </summary>
     private async void TestBaslat_Click(object sender, RoutedEventArgs e)
     {
         if (_testCalisiyor)
@@ -151,6 +169,7 @@ public partial class MainWindow : Window
             var senaryo = await okuyucu.OkuAsync(dosyaYolu, _testIptalKaynagi.Token);
             
             var testSenaryoDogrulayici = new TestSenaryoDogrulayici();
+            // Geçersiz senaryolar çalıştırılamaz
             var hatalar = testSenaryoDogrulayici.Dogrula(senaryo);
 
             if (hatalar.Count > 0)
@@ -246,6 +265,11 @@ public partial class MainWindow : Window
         TestDurumuText.Text = "Test durduruluyor.";
     }
 
+    /// <summary>
+    /// Test sonuçlarından PDF raporunu oluşturur.
+    /// </summary>
+    /// <param name="sonuc"></param>
+    /// <returns></returns>
     private async Task<string?> PdfRaporOlusturAsync(TestCalistirmaSonucu sonuc)
     {
         try

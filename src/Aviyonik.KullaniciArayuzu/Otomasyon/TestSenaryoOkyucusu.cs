@@ -4,6 +4,9 @@ using System.Text.Json.Serialization;
 
 namespace KullaniciArayuzu.Otomasyon;
 
+/// <summary>
+/// JSON formatındaki otomasyon test senaryolarını asenkron olarak okuyarak TestSenaryosu nesnelerini oluşturur.
+/// </summary>
 public sealed class TestSenaryoOkyucusu
 {
     private static readonly JsonSerializerOptions JsonSecenekler = new()

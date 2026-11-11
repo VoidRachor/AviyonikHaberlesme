@@ -14,6 +14,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Aviyonik.Simulator.ViewModels;
 
+/// <summary>
+/// Aviyonik Ünite simülatörünün haberleşme ve telemetri işlemlerini yöneten ViewModel sınıfı.
+/// </summary>
 public partial class SimulatorEkranModeli : ObservableObject
 {
     private HaberlesmeYoneticisi? _haberlesmeYoneticisi;
@@ -59,6 +62,9 @@ public partial class SimulatorEkranModeli : ObservableObject
     [ObservableProperty]
     private int _hedefPort = 5001;
     
+    /// <summary>
+    /// Seçilen TCP veya UDP protokolüne göre sunucu başlatılır.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(BaslatilabilirMi))]
     private async Task BaslatAsync()
     {
@@ -80,6 +86,7 @@ public partial class SimulatorEkranModeli : ObservableObject
             yonetici = new HaberlesmeYoneticisi(tasiyici, yakalayici);
             
             _telemetriCts = new CancellationTokenSource();
+            // Gelen komut ve ayar paketleri haberleşme katmanını bloke etmeden tek tüketicili bir işleme kuyruğuna aktarılır.
             _paketKanali = Channel.CreateUnbounded<AlinanPaket>(new UnboundedChannelOptions
             {
                 SingleReader = true,
@@ -158,6 +165,9 @@ public partial class SimulatorEkranModeli : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Simülatör çalışırken 200ms aralıklarla iki telemetri paketini oluşturarak aktif haberleşme kanalı üzerinden gönderir.
+    /// </summary>
     private async Task TelemetriDongusuAsync(HaberlesmeYoneticisi yonetici, CancellationToken cancellationToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
@@ -166,6 +176,7 @@ public partial class SimulatorEkranModeli : ObservableObject
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
+                //Simülatör başlangıcından itibaren geçen süreyi 200 ms lik sistem zamanı birimlerine dönüştürür.
                 var gecerliSistemZamani = unchecked((uint)(1 + _sistemSaati.ElapsedMilliseconds / 200));
                 
                 if (!yonetici.BagliMi)
@@ -175,7 +186,7 @@ public partial class SimulatorEkranModeli : ObservableObject
 
                 try
                 {
-                    var paket1 = new Haberlesme1Paketi(17, 26, 5, -435, 7099, 1.27f, 42.68f); //dokumantasyonda belirtilen 5.veri 72635 int16 a sigmadigindan 7099 yazildi.
+                    var paket1 = new Haberlesme1Paketi(17, 26, 5, -435, 7099, 1.27f, 42.68f); //dokumantasyonda belirtilen 5.veri 72635 int16 a sığmadığından 7099 yazildi.
                     var veri1 = HaberlesmePaket1Serilestiricisi.Serilestir(paket1);
                     await yonetici.GonderAsync(PaketKimligi.HaberlesmePaket1, veri1, cancellationToken);
 
@@ -198,7 +209,9 @@ public partial class SimulatorEkranModeli : ObservableObject
             // Normal şekilde iptal edildi, herhangi bir işlem yapmaya gerek yok
         }
     }
-    
+    /// <summary>
+    /// Channel üzerinden alınan komut ve ayar paketlerini sıralı işler simülatörün ayar durumunu günceller ve geri besleme üretir.
+    /// </summary>
     private async Task PaketIslemeDongusuAsync(HaberlesmeYoneticisi yonetici, ChannelReader<AlinanPaket> paketOkuyucu, CancellationToken cancellationToken)
     {
         try
@@ -249,6 +262,7 @@ public partial class SimulatorEkranModeli : ObservableObject
                             break;
                         case PaketKimligi.AyarPaket:
                             var ayar = AyarPaketSerilestiricisi.Deserilestir(paket.veri);
+                            // Yalnızca tanımlı ayarlar ve 0/1 değerleri kabul edilir.
                             var gecerliMi = _ayarlar.ContainsKey(ayar.AyarTipi) && (ayar.Deger is 0.0f or 1.0f);
                             if (gecerliMi)
                             {
@@ -283,6 +297,10 @@ public partial class SimulatorEkranModeli : ObservableObject
     
     public bool UdpHedefPortDegistirilebilir => UdpSecili && BaglantiAyarlariDegistirilebilir;
     
+    /// <summary>
+    /// Telemetri üretimini ve paket işleme döngüsünü sonlandırır event aboneliklerini kaldırır ve haberleşme kaynaklarını temizler.
+    /// </summary>
+    /// <param name="yonetici"></param>
     private async Task KaynaklariTemizleAsync(HaberlesmeYoneticisi? yonetici)
     {
         var cts = _telemetriCts;

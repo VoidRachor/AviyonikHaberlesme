@@ -5,6 +5,9 @@ using MigraDoc.Rendering;
 
 namespace KullaniciArayuzu.Otomasyon;
 
+/// <summary>
+/// Otomasyon testlerinin çalıştırma sonuçlarını PDF formatında raporlar.
+/// </summary>
 public sealed class PdfTestRaporOlusturucu
 {
     public Task<string> OlusturAsync(TestCalistirmaSonucu sonuc, string raporKlasoru, CancellationToken cancellationToken = default)

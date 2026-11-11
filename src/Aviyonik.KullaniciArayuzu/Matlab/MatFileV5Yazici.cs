@@ -3,6 +3,9 @@ using MatFileHandler;
 
 namespace KullaniciArayuzu.Matlab;
 
+/// <summary>
+/// Telemetri verilerini MATLAB MAT-File v5 formatında dosyaya kaydeder.
+/// </summary>
 public sealed class MatFileV5Yazici
 {
     public void Yaz(string dosyaYolu, IReadOnlyList<double[]> paket1Verileri, IReadOnlyList<double[]> paket2Verileri)

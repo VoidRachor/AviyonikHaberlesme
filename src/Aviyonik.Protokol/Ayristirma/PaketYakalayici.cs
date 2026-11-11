@@ -3,6 +3,9 @@ using Aviyonik.Protokol.Paketler;
 
 namespace Aviyonik.Protokol.Ayristirma;
 
+/// <summary>
+/// Gelen byte akışını durum makinesi kullanarak ayrıştırır ve protokol formatına uygun paketleri yakalar.
+/// </summary>
 public sealed class PaketYakalayici
 {
     public event Action<AlinanPaket>? PaketAlindi;
@@ -25,6 +28,11 @@ public sealed class PaketYakalayici
         }
     }
     
+    /// <summary>
+    /// Gelen byte'ı mevcut yakalama durumuna göre işler ve paket tamamlandığında aşamasına geçer.
+    /// Paket sınırları sabit okuma boyutlarına göre değil senkronizasyon byte ları ve protokol başlığına göre belirlenir.
+    /// </summary>
+    /// <param name="gelenByte"></param>
     private void ByteIsle(byte gelenByte)
     {
         switch (_durum)
@@ -42,6 +50,8 @@ public sealed class PaketYakalayici
                 }
                 else if (gelenByte == PaketBasligi.Senkron1)
                 {
+                    // Geçersiz başlıktaki mevcut byte yeni bir paketin
+                    // ilk senkronizasyon byte'ı olabileceğinden korunur.
                     _durum = PaketYakalamaDurumu.Senkron2Bekleniyor;
                     GecersizPaketSayisi++;
                 }
@@ -93,6 +103,8 @@ public sealed class PaketYakalayici
                     _durum = PaketYakalamaDurumu.CrcBekleniyor;
                 }
                 break;
+            // CRC-8; iki senkronizasyon byte'ı, paket kimliği, veri uzunluğu ve payload üzerinden hesaplanır.
+            // Gelen CRC byte hesaplamaya dahil edilmez.
             case PaketYakalamaDurumu.CrcBekleniyor:
                 _crcTamponu[0] = PaketBasligi.Senkron1;
                 _crcTamponu[1] = PaketBasligi.Senkron2;
@@ -104,6 +116,7 @@ public sealed class PaketYakalayici
                 {
                     GecerliPaketSayisi++;
                     
+                    // Paket verisi yeniden kullanılacak tampondan bağımsız tutulabilsin diye yeni bir byte dizisine kopyalanır.
                     var tamamlananPaket = new AlinanPaket(_paketKimligi, _veriTamponu.AsSpan(0, _alinanVeriSayisi).ToArray());
                     _durum = PaketYakalamaDurumu.Senkron1Bekleniyor;
                     PaketAlindi?.Invoke(tamamlananPaket);
@@ -119,7 +132,10 @@ public sealed class PaketYakalayici
                 break;
         }
     }
-
+    /// <summary>
+    /// Paket yakalama durumunu başlangıca döndürür.
+    /// Geçerli ve geçersiz paket sayaçlarını sıfırlamaz.
+    /// </summary>
     public void Sifirla()
     {
         _durum = PaketYakalamaDurumu.Senkron1Bekleniyor;
@@ -128,6 +144,9 @@ public sealed class PaketYakalayici
         _alinanVeriSayisi = 0;
     }
 
+    /// <summary>
+    /// UDP datagramının işlenmesini tamamlar.
+    /// </summary>
     public void DatagramiSonlandir()
     {
         if (_durum != PaketYakalamaDurumu.Senkron1Bekleniyor)

@@ -1,7 +1,4 @@
-﻿using System.Configuration;
-using System.Data;
-using System.Windows;
-using PdfSharp;
+﻿using System.Windows;
 using PdfSharp.Fonts;
 
 namespace KullaniciArayuzu;

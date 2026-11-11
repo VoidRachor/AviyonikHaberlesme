@@ -5,20 +5,29 @@ using KullaniciArayuzu.enums;
 
 namespace KullaniciArayuzu.Loglama;
 
+/// <summary>
+/// JSONL formatında kaydedilmiş telemetri verilerini kayıtlar arasındaki zaman farklarını koruyarak yeniden oynatır.
+/// </summary>
 public sealed class TelemetriLogOynatici : IAsyncDisposable
 {
+    // Oynatma durumu aktif task ve zamanlama nesnelerine eşzamanlı erişimi korur.
     private readonly object _kilit = new();
-
+    // Duraklatıldığında oynatma işçisini bekletir ve devam edildiğinde yeniden çalışmasına izin verir.
     private readonly ManualResetEventSlim _devamKapisi = new(true);
-
+    // Oynatma işleminin iptalini yönetir.
     private CancellationTokenSource? _oynatmaCts;
+    // Aktif oynatma işçisini temsil eder.
     private Task? _oynatmaTask;
-
+    // Kaynaklar arasındakş bekleme süresini önler
+    // Duraklatma sırasında durdurularak geçen sürenin oynatma zamanlamasına dahil edilmesi önlenir.
     private Stopwatch? _beklemeSaati;
     
     private OynatmaDurumu _durum = OynatmaDurumu.Durduruldu;
     private bool _disposed;
 
+    /// <summary>
+    /// Oynatma işleminin mevcut durumunu thread-safe biçimde alır.
+    /// </summary>
     public OynatmaDurumu Durum {
         get
         {
@@ -28,11 +37,23 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
             }
         }
     }
-    
+    /// <summary>
+    /// Bir telemetri kaydı oynatma sırası geldiğinde tetiklenir.
+    /// </summary>
     public event Action<TelemetriLogKaydi>? PaketOynatildi;
+    /// <summary>
+    /// Dosyadaki bütün kayıtlar normal şekilde oynatıldığında tetiklenir.
+    /// </summary>
     public event Action? OynatmaTamamlandi;
+    /// <summary>
+    /// Dosya okuma, JSON ayrıştırma veya oynatma sırasında
+    /// beklenmeyen bir hata oluştuğunda tetiklenir.
+    /// </summary>
     public event Action<Exception>? OynatmaHatasi;
 
+    /// <summary>
+    /// Belirtilen JSONL dosyasının oynatılmasını başlatır.
+    /// </summary>
     public Task BaslatAsync(string dosyaYolu)
     {
         lock (_kilit)
@@ -54,12 +75,15 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
             _durum = OynatmaDurumu.Oynatılıyor;
             
             var token = _oynatmaCts.Token;
+            // Dosya okuma ve zamanlama beklemeleri UI thread i bloke etmesin diye ayrı bir iş parçacığına aktarılır.
             _oynatmaTask = Task.Run(() => OynatmaDongusu(dosyaYolu, token));
         }
         
         return Task.CompletedTask;
     }
-
+    /// <summary>
+    /// Oynatmayı duraklatır ve aktif zaman ölçümünü durdurur.
+    /// </summary>
     public void Duraklat()
     {
         lock (_kilit)
@@ -75,7 +99,9 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
             _devamKapisi.Reset();
         }
     }
-
+    /// <summary>
+    /// Duraklatılmış oynatmayı kaldığı yerden devam ettirir.
+    /// </summary>
     public void DevamEt()
     {
         lock (_kilit)
@@ -92,6 +118,10 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
         }
     }
     
+    /// <summary>
+    /// Aktif oynatmayı iptal eder ve oynatma işçisinin
+    /// tamamlanmasını asenkron olarak bekler.
+    /// </summary>
     public async Task DurdurAsync()
     {
         Task? task;
@@ -116,6 +146,10 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// JSONL dosyasını satır satır okuyarak kayıtları zaman
+    /// damgalarına göre oynatır ve ilgili event leri tetikler.
+    /// </summary>
     private void OynatmaDongusu(string dosyaYolu, CancellationToken cancellationToken)
     {
         var normalTamamlandi = false;
@@ -188,6 +222,10 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// İki telemetri kaydı arasındaki gecikmeyi, duraklatma
+    /// sürelerini hesaba katmadan bekler.
+    /// </summary>
     private void GecikmeyiBekle(TimeSpan gecikme, CancellationToken cancellationToken)
     {
         var saat = new Stopwatch();
@@ -208,17 +246,19 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                bool duraklaatildi;
+                bool duraklatildi;
                 TimeSpan kalanSure;
 
                 lock (_kilit)
                 {
-                    duraklaatildi = _durum == OynatmaDurumu.Duraklatıldı;
+                    duraklatildi = _durum == OynatmaDurumu.Duraklatıldı;
                     
+                    // Stopwatch duraklatma sırasında çalışmadığından
+                    // kalan süre yalnızca aktif oynatma zamanına göre hesaplanır.
                     kalanSure = gecikme - saat.Elapsed;
                 }
 
-                if (duraklaatildi)
+                if (duraklatildi)
                 {
                     OynatmaIzniniBekle(cancellationToken);
                     continue;
@@ -229,6 +269,7 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
                     break;
                 }
                 
+                // En fazla 20 ms bekleyerek duraklatma ve iptal isteklerine kısa aralıklarla yanıt verilmesini sağlar.
                 var beklemeMs = Math.Clamp((int)Math.Ceiling(kalanSure.TotalMilliseconds), 1, 20);
 
                 if (cancellationToken.WaitHandle.WaitOne(beklemeMs))
@@ -250,6 +291,9 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Oynatma duraklatılmışsa devam veya iptal sinyali gelene kadar bekler.
+    /// </summary>
     private void OynatmaIzniniBekle(CancellationToken cancellationToken)
     {
         var beklemeNesneleri = new[]

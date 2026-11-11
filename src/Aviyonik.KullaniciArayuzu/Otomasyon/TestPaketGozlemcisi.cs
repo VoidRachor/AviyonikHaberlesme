@@ -3,6 +3,9 @@ using Aviyonik.Protokol.Paketler;
 
 namespace KullaniciArayuzu.Otomasyon;
 
+/// <summary>
+/// Haberleşme katmanından alınan telemetri ve geri besleme paketlerini otomasyon testlerine event aracılığıyla bildirir.
+/// </summary>
 public sealed class TestPaketGozlemcisi
 {
     public event Action<PaketKimligi>? TelemetriAlindi;

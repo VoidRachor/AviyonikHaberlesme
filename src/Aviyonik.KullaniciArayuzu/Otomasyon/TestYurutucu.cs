@@ -4,12 +4,15 @@ using KullaniciArayuzu.enums;
 
 namespace KullaniciArayuzu.Otomasyon;
 
+/// <summary>
+/// Otomasyon test senaryosundakı adımları sıralı olarak çalıştırır ve her adımın sonucu değerlendirilir.
+/// </summary>
 public sealed class TestYurutucu
 {
     private readonly TestPaketGozlemcisi _gozlemci;
-    
+    // UI kontrolünün çalıştırılmasını dış katmana devreder. Test yürütücüsü WPF kontrol implementasyonlarına bağlı değildir.
     private readonly Func<TestAdimi, CancellationToken, Task> _kontrolCalistir;
-
+    // Tamamlanmış sinyal testin başlangıçta duraklatılmış olmasını sağlar.
     private TaskCompletionSource _devamSinyali = TamamlanmisSinyal();
     
     public event Action<TestAdimiSonucu>? AdimTamamlandi;
@@ -103,6 +106,7 @@ public sealed class TestYurutucu
             {
                 alinan.Add(kimlik);
 
+                //Beklenen tüm paket kimlikleri gözlemlendiğinde test tamamlanır.
                 if (beklenen.All(id => alinan.Contains((PaketKimligi)id)))
                 {
                     tamamlandi.TrySetResult();
@@ -147,6 +151,7 @@ public sealed class TestYurutucu
         try
         {
             await _kontrolCalistir(adim, cancellationToken);
+            // Beklenen geri besleme gelene zaman aşımı oluşana veya işlem iptal edilene kadar bekenir.
             await tamamlandi.Task.WaitAsync(TimeSpan.FromMilliseconds(adim.ZamanAsimiMs), cancellationToken);
         }
         finally
@@ -162,7 +167,9 @@ public sealed class TestYurutucu
         sinyal.SetResult();
         return sinyal;
     }
-
+    /// <summary>
+    /// Test yürütmesini bir sonraki adıma geçmeden önce duraklatır.
+    /// </summary>
     public void Duraklat()
     {
         if (!(_devamSinyali.Task.IsCompleted))
@@ -172,7 +179,9 @@ public sealed class TestYurutucu
         
         _devamSinyali = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
-
+    /// <summary>
+    /// Duraklatılmış test yürütmesinin devam etmesini sağlar.
+    /// </summary>
     public void DevamEt()
     {
         _devamSinyali.TrySetResult();

@@ -2,6 +2,9 @@
 
 namespace KullaniciArayuzu.Otomasyon;
 
+/// <summary>
+/// bir otomasyon testinin çalıştırma bilgilerini planlanan adımlarını ve gerçekleşen adım sonuçlarını tutar.
+/// </summary>
 public sealed class TestCalistirmaSonucu
 {
     private readonly List<TestAdimiSonucu> _adimSonuclari = [];

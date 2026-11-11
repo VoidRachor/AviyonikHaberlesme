@@ -1,5 +1,8 @@
 ﻿namespace KullaniciArayuzu.Otomasyon;
 
+/// <summary>
+/// JSON tabanlı otomasyon test senaryolarının çalıştırılmadan önce doğrulamasını sağlar.
+/// </summary>
 public sealed class TestSenaryoDogrulayici
 {
     public IReadOnlyList<string> Dogrula(TestSenaryosu senaryo)

@@ -6,6 +6,9 @@ using KullaniciArayuzu.Loglama;
 
 namespace KullaniciArayuzu.Matlab;
 
+/// <summary>
+/// JSONL formatındakş telemetri kayıtlarını okuyarak MATLAB MAT-File v5 formatına dönüştürür.
+/// </summary>
 public sealed class TelemetriMatlabDonusturucu
 {
     public string Donustur(string logDosyasi, CancellationToken cancellationToken = default)

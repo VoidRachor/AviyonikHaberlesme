@@ -3,13 +3,20 @@ using Aviyonik.Haberlesme.enums;
 
 namespace Aviyonik.Haberlesme.Tasiyicilar;
 
+/// <summary>
+/// TCP istemci bağlantısını ve asenkron veri alışverisini yönetir.
+/// </summary>
 public class TcpIstemciTasiyici : IHaberlesmeTasiyici
 {
     private TcpClient? _client;
-    private CancellationTokenSource? _lifeTimeCts;
+    // Veri alma döngüsünün çalışma ömrü taşıyıca aittir
+    private CancellationTokenSource? _tcpIstemciCts;
     private Task? _receiveTask;
-    private readonly SemaphoreSlim _lifeCycleLock = new(1, 1);
-    private readonly SemaphoreSlim _veriGonderimLock = new(1, 1);
+    
+    // Başlatma/durdurma işlemlerini sıralı olarak yönetir
+    private readonly SemaphoreSlim _yasamDongusuKilidi = new(1, 1);
+    // Aynı TCP stream üzerine eşzamanlı yazma işlemlerini sıralar
+    private readonly SemaphoreSlim _veriGonderimKilidi = new(1, 1);
 
     private readonly string _host;
     private readonly int _port;
@@ -26,9 +33,15 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         _port = port;
     }
     
+    /// <summary>
+    /// TCP sunucuna bağlanır ve bağlantı başarılı olduğunda asenkron veri alma döngüsünü başlatır
+    /// </summary>
+    /// <param name="cancellationToken">
+    /// Bağlantı kurulma işlemini iptal etmek için kullanılır
+    /// </param>
     public async Task BaslatAsync(CancellationToken cancellationToken = default)
     {
-        await _lifeCycleLock.WaitAsync(cancellationToken);
+        await _yasamDongusuKilidi.WaitAsync(cancellationToken);
         try
         {
             if (Durum != HaberlesmeDurumu.Durduruldu)
@@ -40,20 +53,21 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
             try
             {
                 _client = new TcpClient();
-                _lifeTimeCts = new CancellationTokenSource();
+                _tcpIstemciCts = new CancellationTokenSource();
                 await _client.ConnectAsync(_host, _port, cancellationToken);
 
                 Durum = HaberlesmeDurumu.Baglandi;
                 
-                _receiveTask = VeriAlmaDongusuAsync(_client, _lifeTimeCts.Token);
+                // Veri alma döngüsü için ayrı bir lifetime token kullanır. Böylece başlatma isteğinin iptali başarılı bağlantıyı sonlandırmaz.
+                _receiveTask = VeriAlmaDongusuAsync(_client, _tcpIstemciCts.Token);
             }
             catch (Exception)
             {
                 _client?.Dispose();
-                _lifeTimeCts?.Dispose();
+                _tcpIstemciCts?.Dispose();
                 
                 _client = null;
-                _lifeTimeCts = null;
+                _tcpIstemciCts = null;
                 _receiveTask = null;
                 
                 Durum = HaberlesmeDurumu.Durduruldu;
@@ -62,13 +76,16 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         }
         finally
         {
-            _lifeCycleLock.Release();
+            _yasamDongusuKilidi.Release();
         }
     }
 
+    /// <summary>
+    /// Veriyi aktif TCP bağlantısı üzerinden asenkron olarak gönderir
+    /// </summary>
     public async Task GonderAsync(ReadOnlyMemory<byte> veri, CancellationToken cancellationToken = default)
     {
-        await _veriGonderimLock.WaitAsync(cancellationToken);
+        await _veriGonderimKilidi.WaitAsync(cancellationToken);
 
         try
         {
@@ -88,13 +105,16 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         }
         finally
         {
-            _veriGonderimLock.Release();
+            _veriGonderimKilidi.Release();
         }
     }
 
+    /// <summary>
+    /// TCP bağlantısını kontrollü biçimde sonlandırır
+    /// </summary>
     public async Task DurdurAsync()
     {
-        await _lifeCycleLock.WaitAsync();
+        await _yasamDongusuKilidi.WaitAsync();
 
         try
         {
@@ -107,7 +127,7 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
             
             try
             {
-                _lifeTimeCts?.Cancel();
+                _tcpIstemciCts?.Cancel();
                 _client?.Dispose();
 
                 if (_receiveTask != null)
@@ -118,10 +138,10 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
             finally
             {
                 _client?.Dispose();
-                _lifeTimeCts?.Dispose();
+                _tcpIstemciCts?.Dispose();
                 
                 _client = null;
-                _lifeTimeCts = null;
+                _tcpIstemciCts = null;
                 _receiveTask = null;
 
                 Durum = HaberlesmeDurumu.Durduruldu;
@@ -129,7 +149,7 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         }
         finally
         {
-            _lifeCycleLock.Release();
+            _yasamDongusuKilidi.Release();
         }
     }
     
@@ -138,6 +158,10 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         await DurdurAsync();
     }
 
+    /// <summary>
+    /// TCP bağlantısından gelen byte akışını asenkron olarak okur ve VeriAlındi olayı
+    /// aracılığıyla üst katmana iletir
+    /// </summary>
     private async Task VeriAlmaDongusuAsync(TcpClient client, CancellationToken cancellationToken)
     {
         var buffer = new byte[4096];
@@ -153,6 +177,7 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
                     break;
                 }
 
+                // Buffer tekrardan kullanılıcağı için alınan verinin bir kopyası alınıyor.
                 var veri = buffer.AsMemory(0, bytesRead).ToArray();
 
                 VeriAlindi?.Invoke(veri);
