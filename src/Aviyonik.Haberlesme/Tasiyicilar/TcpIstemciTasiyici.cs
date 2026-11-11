@@ -32,7 +32,9 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         try
         {
             if (Durum != HaberlesmeDurumu.Durduruldu)
-                throw new InvalidOperationException("Haberleşme tasiyici zaten calisiyor.");
+            {
+                throw new InvalidOperationException("Haberleşme taşıyıcı zaten çalışıyor.");
+            }
 
             Durum = HaberlesmeDurumu.Baglaniyor;
             try
@@ -71,12 +73,14 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
         try
         {
             if (!BagliMi)
-                throw new InvalidOperationException("Tasici bagli degil");
-
+            {
+                throw new InvalidOperationException("Taşıyıcı bağlı değil");
+            }
+            
             var client = _client;
             if (client == null)
             {
-                throw new InvalidOperationException("Aktif TCP istemcisi bulunamadi");
+                throw new InvalidOperationException("Aktif TCP istemcisi bulunamadı");
             }
 
             var stream = client.GetStream();
@@ -107,7 +111,9 @@ public class TcpIstemciTasiyici : IHaberlesmeTasiyici
                 _client?.Dispose();
 
                 if (_receiveTask != null)
+                {
                     await _receiveTask;
+                }
             }
             finally
             {

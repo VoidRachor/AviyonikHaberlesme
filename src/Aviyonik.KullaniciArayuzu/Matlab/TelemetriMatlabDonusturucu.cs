@@ -8,21 +8,21 @@ namespace KullaniciArayuzu.Matlab;
 
 public sealed class TelemetriMatlabDonusturucu
 {
-    public string Donustur(string LogDosyasi, CancellationToken cancellationToken = default)
+    public string Donustur(string logDosyasi, CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(LogDosyasi))
+        if (!File.Exists(logDosyasi))
         {
-            throw new FileNotFoundException("Log dosyası bulunamadı.", LogDosyasi);
+            throw new FileNotFoundException("Log dosyası bulunamadı.", logDosyasi);
         }
 
-        var paket1verileri = new List<double[]>();
-        var paket2verileri = new List<double[]>();
+        var paket1Verileri = new List<double[]>();
+        var paket2Verileri = new List<double[]>();
         
-        foreach (var satir in File.ReadLines(LogDosyasi))
+        foreach (var satir in File.ReadLines(logDosyasi))
         {
             cancellationToken.ThrowIfCancellationRequested();
             
-            var kayit = JsonSerializer.Deserialize<TelemetriLogKaydi>(satir) ?? throw new InvalidDataException("Bos Log Kaydi");
+            var kayit = JsonSerializer.Deserialize<TelemetriLogKaydi>(satir) ?? throw new InvalidDataException("Boş Log Kaydı");
             
             var payload = Convert.FromHexString(kayit.Veri);
 
@@ -31,7 +31,7 @@ public sealed class TelemetriMatlabDonusturucu
                 case PaketKimligi.HaberlesmePaket1:
                 {
                     var paket = HaberlesmePaket1Serilestiricisi.Deserilestir(payload);
-                    paket1verileri.Add(
+                    paket1Verileri.Add(
                     [
                         paket.Alan1,
                         paket.Alan2,
@@ -47,7 +47,7 @@ public sealed class TelemetriMatlabDonusturucu
                 case PaketKimligi.HaberlesmePaket2:
                 {
                     var paket = HaberlesmePaket2Serilestiricisi.Deserilestir(payload);
-                    paket2verileri.Add(
+                    paket2Verileri.Add(
                     [
                         paket.Alan1,
                         paket.Alan2,
@@ -61,9 +61,9 @@ public sealed class TelemetriMatlabDonusturucu
             }
         }
 
-        if (paket1verileri.Count == 0 && paket2verileri.Count == 0)
+        if (paket1Verileri.Count == 0 && paket2Verileri.Count == 0)
         {
-            throw new InvalidDataException("Log dosyasinda herhangi bir veri bulunamadi.");
+            throw new InvalidDataException("Log dosyasında herhangi bir veri bulunamadı.");
         }
         
         cancellationToken.ThrowIfCancellationRequested();
@@ -72,11 +72,11 @@ public sealed class TelemetriMatlabDonusturucu
         
         Directory.CreateDirectory(raporKlasoru);
         
-        var raporDosyasi = Path.Combine(raporKlasoru, $"{Path.GetFileNameWithoutExtension(LogDosyasi)}.mat");
+        var raporDosyasi = Path.Combine(raporKlasoru, $"{Path.GetFileNameWithoutExtension(logDosyasi)}.mat");
 
         var yazici = new MatFileV5Yazici();
         
-        yazici.Yaz(raporDosyasi, paket1verileri, paket2verileri);
+        yazici.Yaz(raporDosyasi, paket1Verileri, paket2Verileri);
         
         return raporDosyasi;
     }

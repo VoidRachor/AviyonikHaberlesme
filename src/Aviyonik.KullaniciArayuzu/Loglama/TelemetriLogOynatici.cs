@@ -51,7 +51,7 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
             
             _oynatmaCts = new CancellationTokenSource();
             _devamKapisi.Set();
-            _durum = OynatmaDurumu.Oynatiliyor;
+            _durum = OynatmaDurumu.Oynatılıyor;
             
             var token = _oynatmaCts.Token;
             _oynatmaTask = Task.Run(() => OynatmaDongusu(dosyaYolu, token));
@@ -64,12 +64,12 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
     {
         lock (_kilit)
         {
-            if (_durum != OynatmaDurumu.Oynatiliyor)
+            if (_durum != OynatmaDurumu.Oynatılıyor)
             {
                 return;
             }
             
-            _durum = OynatmaDurumu.Duraklatildi;
+            _durum = OynatmaDurumu.Duraklatıldı;
             
             _beklemeSaati?.Stop();
             _devamKapisi.Reset();
@@ -80,12 +80,12 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
     {
         lock (_kilit)
         {
-            if (_durum != OynatmaDurumu.Duraklatildi)
+            if (_durum != OynatmaDurumu.Duraklatıldı)
             {
                 return;
             }
             
-            _durum = OynatmaDurumu.Oynatiliyor;
+            _durum = OynatmaDurumu.Oynatılıyor;
             
             _beklemeSaati?.Start();
             _devamKapisi.Set();
@@ -134,12 +134,11 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
 
                 try
                 {
-                    kayit = JsonSerializer.Deserialize<TelemetriLogKaydi>(satir) ??
-                            throw new InvalidDataException("Bos Log Kaydi");
+                    kayit = JsonSerializer.Deserialize<TelemetriLogKaydi>(satir) ?? throw new InvalidDataException("Boş Log Kaydı");
                 }
                 catch (JsonException e)
                 {
-                    throw new InvalidDataException($"Satir {satirNumarasi} hatali: {e.Message}", e);
+                    throw new InvalidDataException($"Satır {satirNumarasi} hatalı: {e.Message}", e);
                 }
 
                 if (oncekiZaman.HasValue)
@@ -197,7 +196,7 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
         {
             _beklemeSaati = saat;
 
-            if (_durum == OynatmaDurumu.Oynatiliyor)
+            if (_durum == OynatmaDurumu.Oynatılıyor)
             {
                 saat.Start();
             }
@@ -214,7 +213,7 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
 
                 lock (_kilit)
                 {
-                    duraklaatildi = _durum == OynatmaDurumu.Duraklatildi;
+                    duraklaatildi = _durum == OynatmaDurumu.Duraklatıldı;
                     
                     kalanSure = gecikme - saat.Elapsed;
                 }
@@ -265,7 +264,7 @@ public sealed class TelemetriLogOynatici : IAsyncDisposable
 
             lock (_kilit)
             {
-                if (_durum != OynatmaDurumu.Duraklatildi)
+                if (_durum != OynatmaDurumu.Duraklatıldı)
                 {
                     return;
                 }

@@ -14,17 +14,17 @@ public sealed class TestCalistirmaSonucu
 
     public DateTimeOffset? Bitis { get; private set; }
 
-    public TestDurumu Durum { get; private set; } = TestDurumu.Calisiyor;
+    public TestDurumu Durum { get; private set; } = TestDurumu.Çalışıyor;
     
     public IReadOnlyList<TestAdimiSonucu> AdimSonuclari => _adimSonuclari.AsReadOnly();
 
-    public IReadOnlyList<TestAdimi> PlanlananAdimlar { get; init; } = Array.Empty<TestAdimi>();
+    public IReadOnlyList<TestAdimi> PlanlananAdimlar { get; init; } = [];
 
     public void AdimSonucuEkle(TestAdimiSonucu sonuc)
     {
-        if (Durum != TestDurumu.Calisiyor)
+        if (Durum != TestDurumu.Çalışıyor)
         {
-            throw new InvalidOperationException("Test tamamlanmis");
+            throw new InvalidOperationException("Test tamamlanmış");
         }
         
         _adimSonuclari.Add(sonuc);
@@ -32,14 +32,14 @@ public sealed class TestCalistirmaSonucu
 
     public void Tamamla(TestDurumu durum)
     {
-        if (Durum != TestDurumu.Calisiyor)
+        if (Durum != TestDurumu.Çalışıyor)
         {
-            throw new InvalidOperationException("Test tamamlanmis");
+            throw new InvalidOperationException("Test tamamlanmış");
         }
 
-        if (durum == TestDurumu.Calisiyor)
+        if (durum == TestDurumu.Çalışıyor)
         {
-            throw new ArgumentException("Gecersiz bitis durumu", nameof(durum));
+            throw new ArgumentException("Geçersiz bitiş durumu", nameof(durum));
         }
         
         Durum = durum;

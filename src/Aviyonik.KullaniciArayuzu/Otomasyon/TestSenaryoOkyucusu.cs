@@ -6,7 +6,7 @@ namespace KullaniciArayuzu.Otomasyon;
 
 public sealed class TestSenaryoOkyucusu
 {
-    private static readonly JsonSerializerOptions jsonSecenekler = new()
+    private static readonly JsonSerializerOptions JsonSecenekler = new()
     {
         PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter() }
@@ -21,7 +21,7 @@ public sealed class TestSenaryoOkyucusu
         
         await using var stream = File.OpenRead(dosyaYolu);
         
-        var senaryo = await JsonSerializer.DeserializeAsync<TestSenaryosu>(stream, jsonSecenekler, cancellationToken);
+        var senaryo = await JsonSerializer.DeserializeAsync<TestSenaryosu>(stream, JsonSecenekler, cancellationToken);
 
         if (senaryo == null || senaryo.Adimlar.Count == 0)
         {

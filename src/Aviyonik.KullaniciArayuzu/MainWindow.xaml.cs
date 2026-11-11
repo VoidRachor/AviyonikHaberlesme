@@ -7,15 +7,13 @@ using System.Windows.Media;
 using Aviyonik.KullaniciArayuzu.Viewmodels;
 using Aviyonik.Protokol.enums;
 using CommunityToolkit.Mvvm.Input;
-using KullaniciArayuzu;
 using KullaniciArayuzu.Otomasyon;
 
-namespace Aviyonik.KullaniciArayuzu;
+namespace KullaniciArayuzu;
 
 public partial class MainWindow : Window
 {
     private readonly TestYurutucu _testYurutucu;
-    private TestCalistirmaSonucu? _sonTestSonucu;
 
     private readonly AnaEkranModeli _model;
     private CancellationTokenSource? _testIptalKaynagi;
@@ -34,7 +32,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(() =>
             {
                 TestSonuclariListesi.Items.Add($"{sonuc.AdimId} | " +
-                                               $"{(sonuc.Basarili ? "Basarili" : "Hata")} | " +
+                                               $"{(sonuc.Basarili ? "Başarılı" : "Hata")} | " +
                                                $"{sonuc.Mesaj}");
             });
         };
@@ -49,12 +47,12 @@ public partial class MainWindow : Window
             var bulunan = KontrolBul(this, adim.AutomationId);
             if (bulunan == null)
             {
-                throw new InvalidOperationException($"Kontrol bulunamadi: {adim.AutomationId}");
+                throw new InvalidOperationException($"Kontrol bulunamadı: {adim.AutomationId}");
             }
 
             if (!bulunan.IsEnabled)
             {
-                throw new InvalidOperationException($"Kontrol devre disi: {adim.AutomationId}");
+                throw new InvalidOperationException($"Kontrol devre dışı: {adim.AutomationId}");
             }
             
             return bulunan;
@@ -72,16 +70,16 @@ public partial class MainWindow : Window
             {
                 if (adim.GonderilenDeger is not float hedefDeger)
                 {
-                    throw new InvalidOperationException($"Gonderilecek deger belirtilmemis");
+                    throw new InvalidOperationException($"Gönderilecek değer belirtilmemiş");
                 }
                 
-                var ayarTipi = checkBox.CommandParameter is AyarTipi tip ? tip : throw new InvalidOperationException("CheckBox CommandParameter'i AyarTipi olmalidir.");
+                var ayarTipi = checkBox.CommandParameter is AyarTipi tip ? tip : throw new InvalidOperationException("CheckBox CommandParameter'i AyarTipi olmalıdır.");
                 var gonderim = await Dispatcher.InvokeAsync(() => _model.AyarDegeriGonderAsync(ayarTipi, hedefDeger));
                 await gonderim;
                 break;
             }
             default:
-                throw new InvalidOperationException($"Test adimi tipi '{adim.Tip}' desteklenmiyor.");
+                throw new InvalidOperationException($"Test adımı tipi '{adim.Tip}' desteklenmiyor.");
         }
     }
 
@@ -97,7 +95,7 @@ public partial class MainWindow : Window
 
         if (!asyncKomut.CanExecute(parametre))
         {
-            throw new InvalidOperationException("Kontrol komutu calistirilamadi.");
+            throw new InvalidOperationException("Kontrol komutu çalıştırılamadı.");
         }
         
         await asyncKomut.ExecuteAsync(parametre);
@@ -134,17 +132,16 @@ public partial class MainWindow : Window
 
         if (!_model.BagliMi || _model.BaglantiIslemiSuruyor)
         {
-            MessageBox.Show("Once Simulatore baglanilmalidir.");
+            MessageBox.Show("Önce Simulatöre bağlanılmalıdır.");
             return;
         }
 
         _testCalisiyor = true;
         _model.OtomasyonAktif = true;
-        _sonTestSonucu = null;
         _testIptalKaynagi = new CancellationTokenSource();
         
         TestSonuclariListesi.Items.Clear();
-        TestDurumuText.Text = "Test Calisiyor";
+        TestDurumuText.Text = "Test Çalışıyor";
 
         try
         {
@@ -158,7 +155,7 @@ public partial class MainWindow : Window
 
             if (hatalar.Count > 0)
             {
-                TestDurumuText.Text = "Test senaryosu gecersiz.";
+                TestDurumuText.Text = "Test senaryosu geçersiz.";
 
                 foreach (var hata in hatalar)
                 {
@@ -180,35 +177,31 @@ public partial class MainWindow : Window
             {
                 _testYurutuluyor = false;
             }
-            
-            _sonTestSonucu = sonuc;
-            
+
             var basarili = sonuc.AdimSonuclari.Count(x => x.Basarili);
             var basarisiz = sonuc.AdimSonuclari.Count - basarili;
             
-            TestDurumuText.Text = $"{sonuc.Durum}. {basarili} adim basarili, {basarisiz} adim basarisiz.";
+            TestDurumuText.Text = $"{sonuc.Durum}. {basarili} adım başarılı, {basarisiz} adim başarısız.";
             
-            TestSonuclariListesi.Items.Add("PDF Raporu olusturuluyor...");
+            TestSonuclariListesi.Items.Add("PDF Raporu oluşturuluyor...");
             
             var raporYolu = await PdfRaporOlusturAsync(sonuc);
 
             if (raporYolu != null)
             {
-                TestSonuclariListesi.Items.Add($"Test Sonuclari PDF Raporuna kaydedildi: {raporYolu}");
+                TestSonuclariListesi.Items.Add($"Test Sonuçları PDF Raporuna kaydedildi: {raporYolu}");
             }
             else
             {
-                TestSonuclariListesi.Items.Add("PDF Raporu olusturulurken hata olustu. Test sonuclari korundu.");
+                TestSonuclariListesi.Items.Add("PDF Raporu oluşturulurken hata oluştu. Test sonuçları korundu.");
             }
         }
         catch (OperationCanceledException) when (_testIptalKaynagi?.IsCancellationRequested == true)
         {
-            TestDurumuText.Text = "Test baslatilmadan iptal edildi.";
+            TestDurumuText.Text = "Test başlatılmadan iptal edildi.";
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex.ToString());
-            
             TestDurumuText.Text = $"Bir hata olustu: {ex.Message}";
         }
         finally
@@ -229,7 +222,7 @@ public partial class MainWindow : Window
         }
         
         _testYurutucu.Duraklat();
-        TestDurumuText.Text = "Test duraklatildi.";
+        TestDurumuText.Text = "Test duraklatıldı.";
     }
 
     private void TestDevamEt_Click(object sender, RoutedEventArgs e)

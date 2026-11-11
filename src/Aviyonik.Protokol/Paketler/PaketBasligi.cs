@@ -7,5 +7,4 @@ public static class PaketBasligi
 
     public const int BaslikUzunlugu = 4;
     public const int CrcUzunlugu = 1;
-    public const int MinimumPaketUzunlugu = BaslikUzunlugu + CrcUzunlugu;   
 }

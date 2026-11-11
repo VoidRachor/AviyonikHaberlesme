@@ -3,7 +3,7 @@
 public enum OynatmaDurumu
 {
     Durduruldu,
-    Oynatiliyor,
-    Duraklatildi,
+    Oynatılıyor,
+    Duraklatıldı,
     Durduruluyor
 }

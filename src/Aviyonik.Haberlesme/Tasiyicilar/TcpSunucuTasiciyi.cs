@@ -70,12 +70,14 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
         try
         {
             if (!BagliMi)
-                throw new InvalidOperationException("Tasici bagli degil");
-
+            {
+                throw new InvalidOperationException("Taşıyıcı bağlı değil");
+            }
+            
             var client = _client;
             if (client == null)
             {
-                throw new InvalidOperationException("Aktif TCP istemcisi bulunamadi");
+                throw new InvalidOperationException("Aktif TCP istemcisi bulunamadı");
             }
 
             var stream = client.GetStream();
@@ -218,15 +220,15 @@ public class TcpSunucuTasiciyi : IHaberlesmeTasiyici
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Normal shutdown
+            // Normal kapanış
         }
         catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
         {
-            // Shutdown sırasında TcpClient dispose edildi.   
+            // Kapanış sırasında TcpClient dispose edildi.   
         }
         catch (IOException) when (cancellationToken.IsCancellationRequested)
         {
-            // Shutdown sırasında socket kapandı.
+            // Kapanış sırasında socket kapandı.
         }
     }
 }

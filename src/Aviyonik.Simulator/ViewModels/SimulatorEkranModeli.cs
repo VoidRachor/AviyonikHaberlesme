@@ -59,8 +59,6 @@ public partial class SimulatorEkranModeli : ObservableObject
     [ObservableProperty]
     private int _hedefPort = 5001;
     
-    
-    
     [RelayCommand(CanExecute = nameof(BaslatilabilirMi))]
     private async Task BaslatAsync()
     {
@@ -108,7 +106,7 @@ public partial class SimulatorEkranModeli : ObservableObject
             _telemetriTask = TelemetriDongusuAsync(yonetici, _telemetriCts.Token);
             SunucuCalisiyor = true;
             SunucuDurumu = UdpSecili
-                ? $"UDP hazir (yerel: {Port}, hedef {HedefPort})"
+                ? $"UDP hazır (yerel: {Port}, hedef {HedefPort})"
                 : $"TCP sunucusu {Port} portunda dinliyor.";
         }
         catch (Exception e)
@@ -125,7 +123,7 @@ public partial class SimulatorEkranModeli : ObservableObject
             }
             
             SunucuCalisiyor = false;
-            SunucuDurumu = $"Baslatma hatasi: {hataMesaji}";
+            SunucuDurumu = $"Başlatma hatası: {hataMesaji}";
         }
         finally
         {
@@ -151,7 +149,7 @@ public partial class SimulatorEkranModeli : ObservableObject
         }
         catch (Exception ex)
         {
-            SunucuDurumu = $"Telemetri durdurma hatasi: {ex.Message}";
+            SunucuDurumu = $"Telemetri durdurma hatası: {ex.Message}";
         }
         finally
         {

@@ -33,7 +33,7 @@ public class UdpTasiyici : IHaberlesmeTasiyici
         {
             if (Durum != HaberlesmeDurumu.Durduruldu)
             {
-                throw new InvalidOperationException("Haberleşme tasiyici zaten calisiyor.");
+                throw new InvalidOperationException("Haberleşme taşıyıcı zaten çalışıyor.");
             }
 
             try
@@ -76,12 +76,10 @@ public class UdpTasiyici : IHaberlesmeTasiyici
         
         if (!BagliMi || client == null)
         {
-            throw new InvalidOperationException("Tasiyici bagli degil");
+            throw new InvalidOperationException("Taşıyıcı bağlı değil");
         }
 
-        var gonderilenByte = await client.SendAsync(veri, _hedefEndPoint, cancellationToken);
-        
-        System.Diagnostics.Debug.WriteLine($"UDP GONDERIM TAMAMLANDI: {gonderilenByte}/{veri.Length} byte");
+        await client.SendAsync(veri, _hedefEndPoint, cancellationToken);
     }
 
     public async Task DurdurAsync()
@@ -140,7 +138,6 @@ public class UdpTasiyici : IHaberlesmeTasiyici
                 }
                 catch (SocketException ex) when (ex.SocketErrorCode == SocketError.ConnectionReset && !cancellationToken.IsCancellationRequested)
                 {
-                    System.Diagnostics.Debug.WriteLine("UDP ICMP Port Ulasilamaz Hatasi alindi dinleme devam ediyor");
                     continue;
                 }
 
@@ -154,15 +151,15 @@ public class UdpTasiyici : IHaberlesmeTasiyici
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Normal kapanis
+            // Normal kapanış
         }
         catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
         {
-            // Kapanis sirasinda socket kapatildi.
+            // Kapanış sırasında socket kapatıldı.
         }
         catch (SocketException) when (cancellationToken.IsCancellationRequested)
         {
-            // Kapanis sirasinda socket hatasi
+            // Kapanış sırasında socket hatası
         }
         catch (SocketException ex)
         {

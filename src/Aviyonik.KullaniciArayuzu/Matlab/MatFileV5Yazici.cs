@@ -44,7 +44,7 @@ public sealed class MatFileV5Yazici
             {
                 if (veriler[satir].Length != sutunSayisi)
                 {
-                    throw new InvalidDataException("Paket alan sayisi hatali");
+                    throw new InvalidDataException("Paket alan sayısı hatalı");
                 }
                 
                 data[sutun * satirSayisi + satir] = veriler[satir][sutun];

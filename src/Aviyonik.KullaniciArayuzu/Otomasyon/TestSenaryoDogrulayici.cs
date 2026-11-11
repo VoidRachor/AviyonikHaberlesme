@@ -13,7 +13,7 @@ public sealed class TestSenaryoDogrulayici
 
         if (senaryo.Adimlar.Count == 0)
         {
-            hatalar.Add("Test senaryosunda en az bir adim bulunmalidir");
+            hatalar.Add("Test senaryosunda en az bir adım bulunmalıdır");
             return hatalar;
         }
 
@@ -21,37 +21,37 @@ public sealed class TestSenaryoDogrulayici
 
         foreach (var id in tekrarEdenIdler)
         {
-            hatalar.Add($"Tekrar eden test adimi ID: {id}");
+            hatalar.Add($"Tekrar eden test adımı ID: {id}");
         }
 
         foreach (var adim in senaryo.Adimlar)
         {
             if (string.IsNullOrWhiteSpace(adim.Id))
             {
-                hatalar.Add($"Test adimi ID boş olamaz");
+                hatalar.Add($"Test adımı ID boş olamaz");
             }
 
             if (adim.ZamanAsimiMs <= 0)
             {
-                hatalar.Add($"Test adimi {adim.Id} zaman asimi 0 veya negatif olamaz");
+                hatalar.Add($"Test adımı {adim.Id} zaman aşımı 0 veya negatif olamaz");
             }
 
             if (adim.Tip is "KomutGonder" or "AyarGonder")
             {
                 if (string.IsNullOrWhiteSpace(adim.AutomationId))
                 {
-                    hatalar.Add($"Test adimi {adim.Id} automationId boş olamaz");
+                    hatalar.Add($"Test adımı {adim.Id} automationId boş olamaz");
                 }
             }
 
             if (adim is { Tip: "AyarGonder", GonderilenDeger: not (0.0f or 1.0f) })
             {
-                hatalar.Add($"Ayar gonderimi {adim.Id} degeri 0 veya 1 olmalidir");
+                hatalar.Add($"Ayar gonderimi {adim.Id} değeri 0 veya 1 olmalıdır");
             }
 
             if (adim.Tip is not ("HaberlesmeKontrol" or "KomutGonder" or "AyarGonder"))
             {
-                hatalar.Add($"{adim.Id}: Bilinmeyen test adimi tipi: {adim.Tip}");
+                hatalar.Add($"{adim.Id}: Bilinmeyen test adımı tipi: {adim.Tip}");
             }
         }
 

@@ -31,11 +31,11 @@ public sealed class PdfTestRaporOlusturucu
         baslik.Format.Font.Bold = true;
         baslik.Format.SpaceAfter = Unit.FromCentimeter(0.8);
         
-        BilgiEkle(bolum, "Test Adi", sonuc.TestAdi);
-        BilgiEkle(bolum, "Calistirma ID", sonuc.CalistirmaId.ToString());
-        BilgiEkle(bolum, "Baslangic", sonuc.Baslangic.ToString("dd.MM.yyyy HH:mm:ss"));
-        BilgiEkle(bolum, "Bitis", sonuc.Bitis?.ToString("dd.MM.yyyy HH:mm:ss") ?? "-");
-        BilgiEkle(bolum, "Genel Sonuc", sonuc.Durum.ToString());
+        BilgiEkle(bolum, "Test Adı", sonuc.TestAdi);
+        BilgiEkle(bolum, "Çalıştırma ID", sonuc.CalistirmaId.ToString());
+        BilgiEkle(bolum, "Başlangıç", sonuc.Baslangic.ToString("dd.MM.yyyy HH:mm:ss"));
+        BilgiEkle(bolum, "Bitiş", sonuc.Bitis?.ToString("dd.MM.yyyy HH:mm:ss") ?? "-");
+        BilgiEkle(bolum, "Genel Sonuç", sonuc.Durum.ToString());
         
         var altBaslik = bolum.AddParagraph("TEST ADIMLARI");
         altBaslik.Format.Font.Bold = true;
@@ -54,9 +54,9 @@ public sealed class PdfTestRaporOlusturucu
         baslikSatiri.HeadingFormat = true;
         baslikSatiri.Shading.Color = Colors.LightGray;
         
-        baslikSatiri.Cells[0].AddParagraph("Adim");
-        baslikSatiri.Cells[1].AddParagraph("Aciklama");
-        baslikSatiri.Cells[2].AddParagraph("Sonuc");
+        baslikSatiri.Cells[0].AddParagraph("Adım");
+        baslikSatiri.Cells[1].AddParagraph("Açıklama");
+        baslikSatiri.Cells[2].AddParagraph("Sonuç");
         baslikSatiri.Cells[3].AddParagraph("Mesaj");
 
         var sonucHaritasi = sonuc.AdimSonuclari.ToDictionary(x => x.AdimId);
@@ -70,13 +70,13 @@ public sealed class PdfTestRaporOlusturucu
 
             if (sonucHaritasi.TryGetValue(adim.Id, out var adimSonucu))
             {
-                satir.Cells[2].AddParagraph(adimSonucu.Basarili ? "Basarili" : "Basarisiz");
+                satir.Cells[2].AddParagraph(adimSonucu.Basarili ? "Başarılı" : "Başarısız");
                 satir.Cells[3].AddParagraph(adimSonucu.Mesaj);
             }
             else
             {
-                satir.Cells[2].AddParagraph("Calistirilamadi");
-                satir.Cells[3].AddParagraph(sonuc.Durum == TestDurumu.IptalEdildi ? "Test iptal edildi" : "Test adimi calistirilamadi");
+                satir.Cells[2].AddParagraph("Çalıştırılmadı");
+                satir.Cells[3].AddParagraph(sonuc.Durum == TestDurumu.IptalEdildi ? "Test iptal edildi" : "Test adımı çalıştırılamadı");
             }
         }
 
@@ -88,19 +88,19 @@ public sealed class PdfTestRaporOlusturucu
         var ozet = bolum.AddParagraph();
         ozet.Format.SpaceBefore = Unit.FromCentimeter(0.5);
         
-        ozet.AddFormattedText("Test Ozeti: ", TextFormat.Bold);
+        ozet.AddFormattedText("Test Özeti: ", TextFormat.Bold);
         ozet.AddLineBreak();
         
-        ozet.AddText($"Toplam: {toplam} adim");
+        ozet.AddText($"Toplam: {toplam} adım");
         ozet.AddLineBreak();
         
-        ozet.AddText($"Basarili: {basarili} adim");
+        ozet.AddText($"Başarılı: {basarili} adım");
         ozet.AddLineBreak();
         
-        ozet.AddText($"Basarisiz: {basarisiz} adim");
+        ozet.AddText($"Başarısız: {basarisiz} adım");
         ozet.AddLineBreak();
         
-        ozet.AddText($"Calistirilmadi: {calistirilmadi} adim");
+        ozet.AddText($"Çalıştırılmadı: {calistirilmadi} adım");
 
         var dosyaadi = $"TestRaporu_{sonuc.Baslangic:yyyyMMdd_HHmmss}_{sonuc.CalistirmaId:N}.pdf";
         var dosyaYolu = Path.Combine(raporKlasoru, dosyaadi);

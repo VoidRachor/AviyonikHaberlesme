@@ -179,8 +179,8 @@ public partial class AnaEkranModeli : ObservableObject
 
             BagliMi = true;
             BaglantiDurumu = UdpSecili
-                ? $"UDP hazir (yerel: {UdpYerelPort}, hedef: {IpAdresi}:{Port})"
-                : "TCP baglandi";
+                ? $"UDP hazır (yerel: {UdpYerelPort}, hedef: {IpAdresi}:{Port})"
+                : "TCP bağlandı";
             
             await TumIsikDurumlariniSorgulaAsync(yonetici);
         }
@@ -266,7 +266,7 @@ public partial class AnaEkranModeli : ObservableObject
         catch (Exception e)
         {
             BagliMi = false;
-            BaglantiDurumu = $"Baglanti kapatilirken hata: {e.Message}";
+            BaglantiDurumu = $"Bağlantı kapatılırken hata: {e.Message}";
         }
         finally
         {
@@ -330,7 +330,7 @@ public partial class AnaEkranModeli : ObservableObject
 
         if (yonetici == null || !KomutGonderilebilirMi())
         {
-            throw new InvalidOperationException("Aktif haberlesme baglantisi yok.");
+            throw new InvalidOperationException("Aktif haberleşme baglantısı yok.");
         }
 
         var bekliyorMu = ayarTipi switch
@@ -344,7 +344,7 @@ public partial class AnaEkranModeli : ObservableObject
 
         if (bekliyorMu)
         {
-            throw new InvalidOperationException("Bu ayar icin geri besleme bekleniyor.");
+            throw new InvalidOperationException("Bu ayar için geri besleme bekleniyor.");
         }
         
         BeklemeDurumunuAyarla(ayarTipi, true);
@@ -375,11 +375,11 @@ public partial class AnaEkranModeli : ObservableObject
             await _logKaydedici.BaslatAsync();
             
             KayitAktif = true;
-            KayitDurumu = $"Kayit devam ediyor: {_logKaydedici.DosyaYolu}";
+            KayitDurumu = $"Kayıt devam ediyor: {_logKaydedici.DosyaYolu}";
         }
         catch (Exception e)
         {
-            KayitDurumu = $"Kayit baslatilirken hata: {e.Message}";
+            KayitDurumu = $"Kayıt başlatılırken hata: {e.Message}";
         }
     }
 
@@ -390,11 +390,11 @@ public partial class AnaEkranModeli : ObservableObject
         {
             await _logKaydedici.DurdurAsync();
 
-            KayitDurumu = $"Kayit tamamlandi: {_logKaydedici.DosyaYolu}";
+            KayitDurumu = $"Kayıt tamamlandı: {_logKaydedici.DosyaYolu}";
         }
         catch (Exception e)
         {
-            KayitDurumu = $"Kayit durdurulurken hata: {e.Message}";
+            KayitDurumu = $"Kayıt durdurulurken hata: {e.Message}";
         }
         finally
         {
@@ -435,7 +435,7 @@ public partial class AnaEkranModeli : ObservableObject
         }
         
         BaglantiIslemiSuruyor = true;
-        BaglantiDurumu = "Baglanti sonlandi, temizleniyor...";
+        BaglantiDurumu = "Bağlantı sonlandı, temizleniyor...";
 
         try
         {
@@ -461,12 +461,12 @@ public partial class AnaEkranModeli : ObservableObject
             await yonetici.DisposeAsync();
 
             BagliMi = false;
-            BaglantiDurumu = "Sunucu baglantiyi sonlandirdi.";
+            BaglantiDurumu = "Sunucu baglantıyı sonlandırdı.";
         }
         catch (Exception e)
         {
             BagliMi = false;
-            BaglantiDurumu = $"Baglanti sonlandi, temizleme hatasi: {e.Message}";
+            BaglantiDurumu = $"Bağlantı sonlandı, temizleme hatası: {e.Message}";
         }
         finally
         {
@@ -490,7 +490,7 @@ public partial class AnaEkranModeli : ObservableObject
 
                 if (!_logKaydedici.Kaydet(kayit) && _logKaydedici.KayitAktif)
                 {
-                    Application.Current.Dispatcher.BeginInvoke(new Action(() => KayitDurumu = "UYARI: Telemetri kaydi kuyruga alinamadi."));
+                    Application.Current.Dispatcher.BeginInvoke(new Action(() => KayitDurumu = "UYARI: Telemetri kaydı kuyruğa alınamadı."));
                 }
             }
         }
@@ -785,7 +785,7 @@ public partial class AnaEkranModeli : ObservableObject
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "MATLAB'a donusturulcek log dosyasini sec",
+            Title = "MATLAB'a dönüştürülcek log dosyasını seç",
             Filter = "JSONL Dosyalari (*.jsonl)|*.jsonl"
         };
 
@@ -800,11 +800,11 @@ public partial class AnaEkranModeli : ObservableObject
             
             var raporDosyasi = await Task.Run(() => donusturucu.Donustur(dialog.FileName));
             
-            MessageBox.Show($"MATLAB raporu basariyla olusturuldu: {raporDosyasi}", "MATLAB Raporu", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show($"MATLAB raporu başarıyla oluşturuldu: {raporDosyasi}", "MATLAB Raporu", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception e)
         {
-            MessageBox.Show($"MATLAB raporu olusturulurken hata: {e.Message}", "MATLAB Raporu Hatasi", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"MATLAB raporu oluşturulurken hata: {e.Message}", "MATLAB Raporu Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

@@ -53,7 +53,7 @@ public sealed class TestYurutucu
                             throw new InvalidOperationException($"Test adımı tipi '{adim.Tip}' desteklenmiyor.");
                     }
                     
-                    var adimSonucu = new TestAdimiSonucu(adim.Id, adim.Aciklama, true, "Test basarili", baslangic, DateTimeOffset.Now);
+                    var adimSonucu = new TestAdimiSonucu(adim.Id, adim.Aciklama, true, "Test başarılı", baslangic, DateTimeOffset.Now);
                     
                     sonuc.AdimSonucuEkle(adimSonucu);
                     AdimTamamlandi?.Invoke(adimSonucu);
@@ -71,8 +71,8 @@ public sealed class TestYurutucu
             }
             
             var genelDurum = sonuc.AdimSonuclari.All(x => x.Basarili) 
-                ? TestDurumu.Basarili
-                : TestDurumu.Basarisiz;
+                ? TestDurumu.Başarılı
+                : TestDurumu.Başarısız;
             
             sonuc.Tamamla(genelDurum);
         }
@@ -82,7 +82,7 @@ public sealed class TestYurutucu
         }
         catch
         {
-            sonuc.Tamamla(TestDurumu.Basarisiz);
+            sonuc.Tamamla(TestDurumu.Başarısız);
             throw;
         }
         

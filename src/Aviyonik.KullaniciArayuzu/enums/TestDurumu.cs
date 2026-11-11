@@ -2,8 +2,8 @@
 
 public enum TestDurumu
 {
-    Calisiyor,
-    Basarili,
-    Basarisiz,
+    Çalışıyor,
+    Başarılı,
+    Başarısız,
     IptalEdildi
 }

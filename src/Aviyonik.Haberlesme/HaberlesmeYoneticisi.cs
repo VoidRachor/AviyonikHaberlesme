@@ -13,7 +13,7 @@ public sealed class HaberlesmeYoneticisi : IAsyncDisposable
     private readonly PaketYakalayici _paketYakalayici;
     private readonly object _yakalayiciKilit = new();
     private readonly SemaphoreSlim _lifeCycleLock = new(1, 1);
-    private bool _disposed = false;
+    private bool _disposed;
     
     public event Action<AlinanPaket>? PaketAlindi;
     public event Action? OturumSonlandi;
