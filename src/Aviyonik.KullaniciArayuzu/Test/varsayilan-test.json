@@ -1,6 +1,5 @@
 ﻿{
   "testAdi": "Aviyonik Haberleşme Kabul Testi",
-  "hataDurumundaDurdur": true,
   "adimlar": [
     {
       "id": "T01",
@@ -29,7 +28,8 @@
         "cevapTipi": "Ayar2",
         "cevapDegeri": 1
       },
-      "ZamanAsimiMs": 3000
+      "ZamanAsimiMs": 3000,
+      "gonderilenDeger": 1.0
     }
   ]
 }

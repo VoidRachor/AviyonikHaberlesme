@@ -123,6 +123,12 @@ public partial class AnaEkranModeli : ObservableObject
     private readonly TestPaketGozlemcisi _testPaketGozlemcisi = new();
     public TestPaketGozlemcisi TestPaketGozlemcisi => _testPaketGozlemcisi;
 
+    [ObservableProperty] 
+    [NotifyPropertyChangedFor(nameof(ManuelKontrollerAktif))]
+    private bool _otomasyonAktif;
+    
+    public bool ManuelKontrollerAktif => !OtomasyonAktif;
+
     public AnaEkranModeli()
     {
         _logOynatici.PaketOynatildi += LogPaketOynatildi;
@@ -287,27 +293,11 @@ public partial class AnaEkranModeli : ObservableObject
     [RelayCommand(CanExecute = nameof(KomutGonderilebilirMi))]
     private async Task AyarGonderAsync(AyarTipi ayarTipi)
     {
-        var yonetici = _haberlesmeYoneticisi;
+        if (!KomutGonderilebilirMi())
+        {
+            return;
+        }
         
-        if (yonetici == null || !KomutGonderilebilirMi())
-        {
-            return;
-        }
-
-        var bekliyorMu = ayarTipi switch
-        {
-            AyarTipi.Ayar1 => InisIsiklariBekleme,
-            AyarTipi.Ayar2 => TaksiIsiklariBekleme,
-            AyarTipi.Ayar3 => NavigasyonIsiklariBekleme,
-            AyarTipi.Ayar4 => IsaretIsiklariBekleme,
-            _ => true
-        };
-
-        if (bekliyorMu)
-        {
-            return;
-        }
-
         var mevcutDurum = ayarTipi switch
         {
             AyarTipi.Ayar1 => InisIsiklariAcik,
@@ -316,25 +306,64 @@ public partial class AnaEkranModeli : ObservableObject
             AyarTipi.Ayar4 => IsaretIsiklariAcik,
             _ => throw new ArgumentOutOfRangeException(nameof(ayarTipi))
         };
-        
+
         var yeniDeger = mevcutDurum ? 0.0f : 1.0f;
-        
-        BeklemeDurumunuAyarla(ayarTipi, true);
+
         try
         {
-            var ayarPaketi = new AyarPaketi(ayarTipi, yeniDeger);
-            var ayarVerisi = AyarPaketSerilestiricisi.Serilestir(ayarPaketi);
-            
-            await yonetici.GonderAsync(PaketKimligi.AyarPaket, ayarVerisi);
+            await AyarDegeriGonderAsync(ayarTipi, yeniDeger);
         }
         catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ayar gonderilirken hata: {e.Message}");
+        }
+    }
+    
+    public async Task AyarDegeriGonderAsync(AyarTipi ayarTipi, float deger)
+    {
+        if (deger is not (0.0f or 1.0f))
+        {
+            throw new ArgumentOutOfRangeException(nameof(deger));
+        }
+        
+        var yonetici = _haberlesmeYoneticisi;
+
+        if (yonetici == null || !KomutGonderilebilirMi())
+        {
+            throw new InvalidOperationException("Aktif haberlesme baglantisi yok.");
+        }
+
+        var bekliyorMu = ayarTipi switch
+        {
+            AyarTipi.Ayar1 => InisIsiklariBekleme,
+            AyarTipi.Ayar2 => TaksiIsiklariBekleme,
+            AyarTipi.Ayar3 => NavigasyonIsiklariBekleme,
+            AyarTipi.Ayar4 => IsaretIsiklariBekleme,
+            _ => throw new ArgumentOutOfRangeException(nameof(ayarTipi))
+        };
+
+        if (bekliyorMu)
+        {
+            throw new InvalidOperationException("Bu ayar icin geri besleme bekleniyor.");
+        }
+        
+        BeklemeDurumunuAyarla(ayarTipi, true);
+
+        try
+        {
+            var ayarPaketi = new AyarPaketi(ayarTipi, deger);
+            var ayarVerisi = AyarPaketSerilestiricisi.Serilestir(ayarPaketi);
+
+            await yonetici.GonderAsync(PaketKimligi.AyarPaket, ayarVerisi);
+        }
+        catch
         {
             if (ReferenceEquals(_haberlesmeYoneticisi, yonetici))
             {
                 BeklemeDurumunuAyarla(ayarTipi, false);
             }
-            
-            System.Diagnostics.Debug.WriteLine($"Ayar gonderilirken hata: {e.Message}");
+
+            throw;
         }
     }
 

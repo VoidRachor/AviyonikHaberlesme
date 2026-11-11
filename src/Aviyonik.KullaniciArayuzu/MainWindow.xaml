@@ -236,8 +236,7 @@
                 </StackPanel>
 
                 <!-- AIKÜ -->
-                <GroupBox Header="Aviyonik Işık Kontrol Ünitesi (AIKÜ)"
-                          Margin="0,5,0,10">
+                <GroupBox Header="Aviyonik Işık Kontrol Ünitesi (AIKÜ)" Margin="0,5,0,10" IsHitTestVisible="{Binding ManuelKontrollerAktif}">
 
                     <StackPanel Margin="10">
 

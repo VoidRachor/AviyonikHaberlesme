@@ -1,5 +1,6 @@
 ﻿using Aviyonik.Protokol.enums;
 using Aviyonik.Protokol.Paketler;
+using KullaniciArayuzu.enums;
 
 namespace KullaniciArayuzu.Otomasyon;
 
@@ -7,62 +8,85 @@ public sealed class TestYurutucu
 {
     private readonly TestPaketGozlemcisi _gozlemci;
     
-    private readonly Func<string, CancellationToken, Task> _kontrolCalistir;
+    private readonly Func<TestAdimi, CancellationToken, Task> _kontrolCalistir;
 
     private TaskCompletionSource _devamSinyali = TamamlanmisSinyal();
     
     public event Action<TestAdimiSonucu>? AdimTamamlandi;
     
-    public TestYurutucu(TestPaketGozlemcisi gozlemci, Func<string, CancellationToken, Task> kontrolCalistir)
+    public TestYurutucu(TestPaketGozlemcisi gozlemci, Func<TestAdimi, CancellationToken, Task> kontrolCalistir)
     {
         _gozlemci = gozlemci;
         _kontrolCalistir = kontrolCalistir;
     }
 
-    public async Task<IReadOnlyList<TestAdimiSonucu>> CalistirAsync(TestSenaryosu senaryo, CancellationToken cancellationToken = default)
+    public async Task<TestCalistirmaSonucu> CalistirAsync(TestSenaryosu senaryo, CancellationToken cancellationToken = default)
     {
-        var sonuclar = new List<TestAdimiSonucu>();
-
-        foreach (var adim in senaryo.Adimlar)
+        var sonuc = new TestCalistirmaSonucu
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            
-            await DuraklatmaKontrolAsync(cancellationToken);
+            TestAdi = senaryo.TestAdi,
+            PlanlananAdimlar = senaryo.Adimlar.ToArray()
+        };
 
-            var baslangic = DateTimeOffset.Now;
-
-            try
+        try
+        {
+            foreach (var adim in senaryo.Adimlar)
             {
-                switch (adim.Tip)
-                {
-                    case "HaberlesmeKontrol":
-                        await HaberlesmeKontrolAsync(adim, cancellationToken);
-                        break;
-                    case "KomutGonder":
-                    case "AyarGonder":
-                        await KomutVeyaAyarTestAsync(adim, cancellationToken);
-                        break;
-                    default:
-                        throw new InvalidOperationException($"Test adımı tipi '{adim.Tip}' desteklenmiyor.");
-                }
-
-                var sonuc = new TestAdimiSonucu(adim.Id, adim.Aciklama, true, "Test basarili", baslangic, DateTimeOffset.Now);
+                cancellationToken.ThrowIfCancellationRequested();
                 
-                sonuclar.Add(sonuc);
-                AdimTamamlandi?.Invoke(sonuc);
+                await DuraklatmaKontrolAsync(cancellationToken);
+                
+                var baslangic = DateTimeOffset.Now;
+
+                try
+                {
+                    switch (adim.Tip)
+                    {
+                        case "HaberlesmeKontrol":
+                            await HaberlesmeKontrolAsync(adim, cancellationToken);
+                            break;
+                        case "KomutGonder":
+                        case "AyarGonder":
+                            await KomutVeyaAyarTestAsync(adim, cancellationToken);
+                            break;
+                        default:
+                            throw new InvalidOperationException($"Test adımı tipi '{adim.Tip}' desteklenmiyor.");
+                    }
+                    
+                    var adimSonucu = new TestAdimiSonucu(adim.Id, adim.Aciklama, true, "Test basarili", baslangic, DateTimeOffset.Now);
+                    
+                    sonuc.AdimSonucuEkle(adimSonucu);
+                    AdimTamamlandi?.Invoke(adimSonucu);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    var adimSonuc = new TestAdimiSonucu(adim.Id, adim.Aciklama, false, ex.Message, baslangic, DateTimeOffset.Now);
+                    sonuc.AdimSonucuEkle(adimSonuc);
+                    AdimTamamlandi?.Invoke(adimSonuc);
+                }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                var sonuc = new TestAdimiSonucu(adim.Id, adim.Aciklama, false, ex.Message, baslangic, DateTimeOffset.Now);
-                sonuclar.Add(sonuc);
-                AdimTamamlandi?.Invoke(sonuc);
-            }
+            
+            var genelDurum = sonuc.AdimSonuclari.All(x => x.Basarili) 
+                ? TestDurumu.Basarili
+                : TestDurumu.Basarisiz;
+            
+            sonuc.Tamamla(genelDurum);
         }
-        return sonuclar;
+        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        {
+            sonuc.Tamamla(TestDurumu.IptalEdildi);
+        }
+        catch
+        {
+            sonuc.Tamamla(TestDurumu.Basarisiz);
+            throw;
+        }
+        
+        return sonuc;
     }
 
     private async Task HaberlesmeKontrolAsync(TestAdimi adim, CancellationToken cancellationToken)
@@ -122,7 +146,7 @@ public sealed class TestYurutucu
 
         try
         {
-            await _kontrolCalistir(adim.AutomationId, cancellationToken);
+            await _kontrolCalistir(adim, cancellationToken);
             await tamamlandi.Task.WaitAsync(TimeSpan.FromMilliseconds(adim.ZamanAsimiMs), cancellationToken);
         }
         finally

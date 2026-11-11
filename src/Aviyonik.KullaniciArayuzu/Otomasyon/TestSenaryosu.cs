@@ -24,6 +24,8 @@ public sealed class TestAdimi
     public BeklenenGeriBesleme? BeklenenGeriBesleme { get; set; }
     
     public int ZamanAsimiMs { get; set; }
+    
+    public float? GonderilenDeger { get; set; }
 }
 
 public sealed class BeklenenGeriBesleme
