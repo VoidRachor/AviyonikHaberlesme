@@ -1,196 +1,266 @@
-﻿# Aviyonik Haberleşme ve Test Otomasyonu Uygulaması
+# Avionics Communication Simulator & Test Automation
 
-## 1. Proje Hakkında
+![.NET](https://img.shields.io/badge/.NET-8-512BD4) ![C%23](https://img.shields.io/badge/C%23-12-239120) ![WPF](https://img.shields.io/badge/UI-WPF-blue) ![Platform](https://img.shields.io/badge/Platform-Windows-blue) ![Transport](https://img.shields.io/badge/Transport-TCP%20%2F%20UDP-orange)
 
-Bu proje, bir aviyonik ünite ile kullanıcı arayüzü arasındaki haberleşmeyi simüle etmek amacıyla **C# / .NET 8 ve WPF** kullanılarak geliştirilmiştir.
+A desktop avionics communication simulation and test automation system built with C#, .NET 8 and WPF. The project demonstrates binary protocol processing, asynchronous socket communication, transport abstraction, telemetry processing and configurable automated testing.
 
-Uygulama iki ayrı masaüstü programından oluşmaktadır:
+The solution consists of two desktop applications:
 
-- **Aviyonik Ünite Simülatörü:** Telemetri verilerini üretir, gelen komut ve ayar paketlerini işler ve geri besleme gönderir.
-- **Kullanıcı Arayüzü:** Simülatöre bağlanır, telemetri verilerini görüntüler, komut ve ayar gönderir, haberleşme testlerini çalıştırır ve sonuçları raporlar.
+- **Avionics Unit Simulator:** Generates telemetry, processes incoming commands and settings, and returns feedback packets.
+- **Operator Interface:** Connects to the simulator, displays telemetry, sends commands and settings, executes communication tests and generates reports.
 
-TCP ve UDP haberleşme seçenekleri desteklenmektedir. İki uygulama ortak protokol ve haberleşme kütüphanelerini kullanmaktadır.
+Both applications share the same communication and protocol libraries.
 
-### Temel özellikler
+> This is a simulation and software engineering demonstration, not certified avionics software. Source identifiers and UI labels retain their original Turkish naming conventions. JSON configuration keys and enum values must be used exactly as documented.
 
-- TCP ve UDP üzerinden haberleşme
-- Binary paket oluşturma ve ayrıştırma
-- Little Endian veri düzeni
-- CRC-8/ATM ile paket bütünlüğü kontrolü
-- Durum makinesiyle byte bazlı paket yakalama
-- Geçerli ve geçersiz paket sayaçları
-- 200 ms aralıklarla telemetri üretimi
-- Komut ve ayar gönderimi, geri besleme kontrolü
-- JSONL formatında telemetri kaydı
-- Telemetri kayıtlarının oynatılması, duraklatılması ve durdurulması
-- MATLAB MAT-File v5 formatına veri aktarımı
-- JSON tabanlı otomasyon testleri
-- Otomasyon testlerini başlatma, duraklatma, sürdürme ve durdurma
-- PDF test sonuç raporları
+## Contents
 
----
+- [Features](#features)
+- [Architecture](#architecture)
+- [Technical design](#technical-design)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Commands and settings](#commands-and-settings)
+- [Test automation](#test-automation)
+- [PDF reports](#pdf-reports)
+- [Telemetry recording](#telemetry-recording)
+- [Telemetry playback](#telemetry-playback)
+- [MATLAB export](#matlab-export)
+- [Runtime files](#runtime-files)
+- [Technology stack](#technology-stack)
 
-## 2. Gereksinimler
+## Features
 
-Uygulamalar Windows işletim sisteminde çalışacak şekilde geliştirilmiştir.
+- TCP and UDP communication
+- Binary packet serialization and deserialization using little-endian byte order
+- CRC-8/ATM packet integrity validation
+- Byte-by-byte packet parsing using a state machine
+- Valid and invalid packet counters
+- Two telemetry packet types generated at 200 ms intervals
+- Command and setting operations with feedback validation
+- Asynchronous telemetry recording in JSON Lines (JSONL) format
+- Timestamp-based telemetry playback with pause, resume and stop controls
+- MATLAB MAT-File v5 export
+- Configurable JSON-based automated test scenarios
+- Test execution with start, pause, resume and cancellation controls
+- PDF test execution reports
 
-Kaynak koddan derlemek için:
+## Architecture
 
-- Windows 10/11
-- .NET 8 SDK
-- Visual Studio 2022 veya .NET 8 destekleyen bir IDE
-- WPF geliştirme desteği
+The solution separates presentation, transport and protocol responsibilities into four projects.
 
-Derlenmiş uygulamaları çalıştırmak için kullanılan yayınlama biçimine bağlı olarak uygun .NET 8 Desktop Runtime gerekebilir.
+```mermaid
+flowchart TD
+    UI[Operator Interface<br/>WPF / MVVM]
+    SIM[Avionics Unit Simulator<br/>WPF / MVVM]
+    COM[Shared Communication Library<br/>Transport lifecycle and coordination]
+    PRO[Shared Protocol Library<br/>Serialization, parser and CRC]
+    UI --> COM
+    SIM --> COM
+    COM --> PRO
+    UI --> PRO
+    SIM --> PRO
+```
 
-## 3. Uygulamaların Çalıştırılması
+The diagram represents logical component usage, rather than a verified MSBuild project-reference graph. At runtime, the two applications communicate through TCP or UDP sockets.
 
-İki uygulama aynı bilgisayarda çalıştırılabilir.
-
-### Adım 1 — Aviyonik Ünite Simülatörünü başlatın
-
-`Aviyonik.Simulator.exe` uygulamasını açın.
-
-1. Haberleşme türünü TCP veya UDP olarak seçin.
-2. Kullanılacak port bilgilerini kontrol edin.
-3. **Başlat** butonuna basın.
-4. Haberleşme durumunun başarılı şekilde başlatıldığını doğrulayın.
-
-Varsayılan portlar:
-
-| Parametre | Değer |
+| Project | Responsibility |
 |---|---|
-| TCP sunucu portu | 5000 |
-| UDP simülatör yerel portu | 5000 |
-| UDP simülatör hedef portu | 5001 |
+| `Aviyonik.Simulator` | Telemetry generation, command and setting processing |
+| `Aviyonik.KullaniciArayuzu` | Operator controls, telemetry visualization and application workflows |
+| `Aviyonik.Haberlesme` | TCP/UDP transports and communication lifecycle management |
+| `Aviyonik.Protokol` | Packet models, enums, serialization, parsing and CRC validation |
 
-Simülatör aktifken 200 ms aralıklarla iki farklı telemetri paketi üretir.
+### Key components
 
-### Adım 2 — Kullanıcı Arayüzünü başlatın
+| Area | Component | Responsibility |
+|---|---|---|
+| Protocol | `PaketYakalayici` | State-machine-based byte-by-byte packet parsing |
+| Protocol | `CRC8Hesaplayici` | CRC-8/ATM calculation |
+| Protocol | Packet serializers | Binary packet encoding and decoding |
+| Communication | `IHaberlesmeTasiyici` | Common transport contract |
+| Communication | `TcpIstemciTasiyici` | TCP client transport |
+| Communication | `TcpSunucuTasiciyi` | TCP server transport |
+| Communication | `UdpTasiyici` | UDP transport |
+| Communication | `HaberlesmeYoneticisi` | Transport and packet parser coordination |
+| Automation | `TestYurutucu` | Sequential test execution |
+| Automation | `TestSenaryoOkyucusu` | JSON scenario loading |
+| Automation | `TestSenaryoDogrulayici` | Scenario validation |
+| Automation | `TestPaketGozlemcisi` | Telemetry and feedback observation |
+| Automation | `PdfTestRaporOlusturucu` | PDF report generation |
+| Telemetry | `TelemetriLogKaydedici` | JSONL recording |
+| Telemetry | `TelemetriLogOynatici` | Recorded telemetry playback |
+| Export | `TelemetriMatlabDonusturucu` | JSONL-to-MAT conversion |
+| Export | `MatFileV5Yazici` | MAT-File v5 generation |
 
-`Aviyonik.KullaniciArayuzu.exe` uygulamasını açın.
+## Technical design
 
-1. IP adresini `127.0.0.1` olarak belirleyin.
-2. Simülatörde seçilen haberleşme türünün aynısını seçin.
-3. Port bilgilerini kontrol edin.
-4. **Bağlan** butonuna basın.
-5. Bağlantı durumunu ve gelen paketleri kontrol edin.
+### Separation of responsibilities
 
-Varsayılan bağlantı ayarları:
+Transport implementations are responsible for byte transmission and reception. Packet parsing, CRC validation and application-specific rules are handled by separate components. This keeps protocol processing independent of the underlying transport.
 
-| Parametre | Değer |
+### TCP and UDP semantics
+
+TCP is stream-oriented: a read may contain a partial packet or multiple packets. The parser retains its state across read operations to handle fragmentation and coalescence.
+
+UDP is datagram-oriented. Incomplete packets at the end of a datagram are treated as invalid, and the parser state is reset.
+
+### Binary protocol and CRC
+
+Packet integrity is validated using CRC-8/ATM with the following parameters:
+
+| Parameter | Value |
 |---|---|
-| IP adresi | 127.0.0.1 |
-| TCP hedef portu | 5000 |
-| UDP hedef portu | 5000 |
-| UDP kullanıcı arayüzü yerel portu | 5001 |
+| Polynomial | `0x07` |
+| Initial value | `0x00` |
+| RefIn / RefOut | `false` |
+| XorOut | `0x00` |
 
-## 3. Komut ve Ayar İşlemleri
+The CRC is calculated over the two synchronization bytes, packet identifier, payload length and payload. The CRC field itself is excluded from the calculation. Multi-byte data uses little-endian byte order.
 
-Kullanıcı arayüzünden simülatöre komut ve ayar paketleri gönderilebilir.
+### Asynchronous execution and resource management
 
-Desteklenen işlemler arasında ışık kontrolleri, ayar değişiklikleri ve mevcut ayar durumlarının sorgulanması bulunmaktadır.
+The applications use `async/await`, `CancellationToken`, `Channel<T>` and `PeriodicTimer`. Long-running operations and communication lifecycles support controlled termination. UI updates are dispatched through the WPF Dispatcher.
 
-### Komut gönderimi
+During shutdown, cancellation is requested, background tasks are awaited and associated resources are released.
 
-1. Simülatörle bağlantı kurun.
-2. Kullanıcı arayüzündeki ilgili komut butonuna basın.
-3. Komut paketinin simülatöre gönderilmesini bekleyin.
-4. Simülatörden gelen geri beslemeyi kontrol edin.
+### MVVM
 
-Komut işlemlerinden sonra ilgili durum sorgulanarak kullanıcı arayüzündeki gösterim güncellenir.
+The presentation layer uses `CommunityToolkit.Mvvm` for observable properties and relay commands, separating UI state and application actions from view definitions.
 
-### Ayar gönderimi
+## Requirements
 
-1. İlgili ayar kontrolünü kullanın.
-2. Ayar paketi simülatöre gönderilir.
-3. Simülatör gönderilen değeri doğrular.
-4. Geri besleme paketi kullanıcı arayüzüne iletilir.
-5. Ayar durumu alınan geri beslemeye göre güncellenir.
+- Windows 10 or 11
+- .NET 8 SDK for building from source
+- Visual Studio 2022, JetBrains Rider or another .NET 8-compatible IDE with WPF support
+- .NET 8 Desktop Runtime for framework-dependent published applications
 
-Ayarlar için `0` ve `1` değerleri desteklenmektedir. Geçersiz değerler simülatör tarafından uygulanmaz.
+## Getting started
 
-Aynı ayara ait geri besleme beklenirken tekrar gönderim yapılması engellenir.
+Open the solution in a compatible IDE, restore NuGet dependencies and build the solution. Alternatively, from the solution directory on Windows:
 
----
+```powershell
+dotnet restore
+dotnet build -c Release
+```
 
-## 4. Otomasyon Testleri
+### 1. Start the simulator
 
-Uygulama, JSON dosyalarıyla tanımlanan otomasyon test senaryolarını desteklemektedir.
+Run `Aviyonik.Simulator.exe` from the build or publish output, or start the simulator project from the IDE.
 
-Testler kullanıcı arayüzündeki **AutomationId** değerleri üzerinden ilgili kontrolleri hedefler. Kontrollerin MVVM komutları çalıştırılır ve haberleşme sonucunda beklenen paketler doğrulanır.
+1. Select TCP or UDP.
+2. Verify the port configuration.
+3. Click **Başlat** (Start).
+4. Verify that communication has started successfully.
 
-### Desteklenen test adımları
-
-| Test tipi | Açıklama |
+| Parameter | Default |
 |---|---|
-| `HaberlesmeKontrol` | Beklenen telemetri paketlerinin belirtilen süre içerisinde alındığını doğrular. |
-| `KomutGonder` | AutomationId ile belirtilen komutu çalıştırır ve beklenen geri beslemeyi kontrol eder. |
-| `AyarGonder` | Belirtilen ayar değerini gönderir ve beklenen geri beslemeyi doğrular. |
+| TCP server port | 5000 |
+| UDP simulator local port | 5000 |
+| UDP simulator destination port | 5001 |
 
-### Varsayılan test senaryosu
+The active simulator generates two telemetry packet types at 200 ms intervals.
 
-Uygulama, `Test/varsayilan-test.json` dosyasını kullanır.
+### 2. Start the operator interface
 
-Varsayılan senaryo üç adımdan oluşmaktadır:
+Run `Aviyonik.KullaniciArayuzu.exe` or start the corresponding project from the IDE.
 
-**T01 — Haberleşme kontrolü**
+1. Set the IP address to `127.0.0.1`.
+2. Select the same transport as the simulator.
+3. Verify the port configuration.
+4. Click **Bağlan** (Connect).
+5. Verify the connection status and incoming packets.
 
-Haberleşme Paket 1 ve Haberleşme Paket 2'nin alındığını doğrular.
+| Parameter | Default |
+|---|---|
+| IP address | `127.0.0.1` |
+| TCP destination port | 5000 |
+| UDP destination port | 5000 |
+| UDP operator interface local port | 5001 |
 
-**T02 — Komut gönderimi**
+The default configuration is intended for running both applications on the same computer.
 
-`BtnLandingLightsOn` AutomationId değerine sahip kontrol üzerinden komut gönderir. Beklenen geri besleme `Komut1` ve `1` değeridir.
+## Commands and settings
 
-**T03 — Ayar gönderimi**
+The operator interface supports lighting controls, setting changes and queries for current setting states.
 
-`ChkTaxiLights` AutomationId değerine sahip kontrol üzerinden ayar gönderir. Beklenen geri besleme `Ayar2` ve `1` değeridir.
+### Commands
 
-### Otomasyon testi nasıl çalıştırılır?
+Connect to the simulator, activate the relevant command button and verify the returned feedback. Following command execution, the relevant state is queried to update the UI.
 
-1. Aviyonik Ünite Simülatörünü başlatın.
-2. Kullanıcı Arayüzünü açın ve simülatöre bağlanın.
-3. Otomasyon test bölümüne gidin.
-4. **Test Başlat** butonuna basın.
-5. Test adımlarının sonuçlarını ekrandan takip edin.
-6. Test tamamlandığında genel sonucu ve oluşturulan PDF raporunu kontrol edin.
+### Settings
 
-Test sırasında manuel kontroller devre dışı bırakılarak kullanıcı işlemlerinin test akışına müdahale etmesi önlenir.
+1. Use the relevant setting control.
+2. The setting packet is sent to the simulator.
+3. The simulator validates the submitted value and returns feedback.
+4. The operator interface updates the setting state according to the received feedback.
 
-### Test kontrol işlemleri
+Settings accept `0` and `1`. Invalid values are not applied. Repeated submissions for the same setting are prevented while feedback is pending.
 
-- **Başlat:** Varsayılan senaryoyu okuyarak doğrular ve testleri çalıştırır.
-- **Duraklat:** Aktif adımın tamamlanmasının ardından sonraki adıma geçilmesini bekletir.
-- **Devam Et:** Duraklatılan testin sonraki adımlarla devam etmesini sağlar.
-- **Durdur:** Test yürütmesine iptal isteği gönderir.
+## Test automation
 
-Bir test adımı başarısız olduğunda sonuç kaydedilir ve sonraki adımlar çalıştırılmaya devam edilir.
+Test scenarios are defined in JSON. The runner locates WPF controls using their `AutomationId`, executes the associated MVVM commands and validates the resulting communication packets.
 
-İptal edilen testlerde tamamlanmış adımların sonuçları korunur.
+> This is application-integrated, command-level automation. It does not simulate physical mouse clicks or provide external UI automation coverage.
 
-### JSON senaryosunun düzenlenmesi
+### Supported step types
 
-Otomasyon testleri, `Test/varsayilan-test.json` dosyası üzerinden yapılandırılır. Bu dosya kullanıcı tarafından düzenlenerek mevcut test adımları değiştirilebilir, yeni adımlar eklenebilir veya gereksiz adımlar kaldırılabilir.
+| Type | Description |
+|---|---|
+| `HaberlesmeKontrol` | Verifies that expected telemetry packets arrive within the timeout |
+| `KomutGonder` | Executes a command identified by `AutomationId` and validates feedback |
+| `AyarGonder` | Sends a setting value and validates feedback |
 
-Uygulama test başlatıldığında bu dosyayı yeniden okur. Değişikliklerin uygulanması için uygulamayı yeniden başlatmak gerekmez.
+### Default scenario
 
-#### JSON dosyasının yapısı
+The default scenario is stored in `Test/varsayilan-test.json` and contains three steps:
+
+| Step | Operation | Expected result |
+|---|---|---|
+| T01 | Communication check | Both telemetry packet types received |
+| T02 | Turn on landing lights (`BtnLandingLightsOn`) | `Komut1`, `1.0` |
+| T03 | Turn on taxi lights (`ChkTaxiLights`) | `Ayar2`, `1.0` |
+
+### Running tests
+
+1. Start the simulator and connect the operator interface.
+2. Navigate to the automation section.
+3. Click **Test Başlat** (Start Test).
+4. Monitor individual step results.
+5. Review the overall result and generated PDF report.
+
+Manual controls are disabled during test execution to prevent interference.
+
+| Control | Behavior |
+|---|---|
+| Start | Loads and validates the default scenario, then executes it |
+| Pause | Allows the current step to finish before pausing between steps |
+| Resume | Continues with subsequent steps |
+| Stop | Requests cancellation of test execution |
+
+Failed steps are recorded and subsequent steps continue. Completed step results are retained when execution is cancelled.
+
+### Editing the JSON scenario
+
+Modify `Test/varsayilan-test.json` to change, add or remove steps. The file is reloaded whenever a test starts, so restarting the application is unnecessary.
+
+The following example uses English descriptions while preserving the actual configuration schema:
 
 ```json
 {
-  "TestAdi": "Aviyonik Haberleşme Testi",
+  "TestAdi": "Avionics Communication Test",
   "Adimlar": [
     {
       "Id": "T01",
       "Tip": "HaberlesmeKontrol",
-      "Aciklama": "Telemetri paketlerinin alındığını doğrula",
+      "Aciklama": "Verify incoming telemetry packets",
       "BeklenenPaketler": [3, 4],
       "ZamanAsimiMs": 5000
     },
     {
       "Id": "T02",
       "Tip": "KomutGonder",
-      "Aciklama": "İniş ışıklarını aç",
+      "Aciklama": "Turn on landing lights",
       "AutomationId": "BtnLandingLightsOn",
       "BeklenenGeriBesleme": {
         "CevapTipi": "Komut1",
@@ -201,7 +271,7 @@ Uygulama test başlatıldığında bu dosyayı yeniden okur. Değişikliklerin u
     {
       "Id": "T03",
       "Tip": "AyarGonder",
-      "Aciklama": "Taksi ışıklarını aç",
+      "Aciklama": "Turn on taxi lights",
       "AutomationId": "ChkTaxiLights",
       "GonderilenDeger": 1.0,
       "BeklenenGeriBesleme": {
@@ -214,59 +284,42 @@ Uygulama test başlatıldığında bu dosyayı yeniden okur. Değişikliklerin u
 }
 ```
 
-#### Alanların açıklamaları ve geçerli değerleri
+### Configuration reference
 
-| Alan | Geçerli değerler | Açıklama |
+| Field | Accepted values | Description |
 |---|---|---|
-| `TestAdi` | Boş olmayan metin | Test senaryosunun adı |
-| `Adimlar` | En az bir test adımı içeren JSON dizisi | Sırayla çalıştırılacak adımlar |
-| `Id` | Benzersiz, boş olmayan metin (`"T01"`, `"T02"`) | Test adımının kimliği |
-| `Tip` | `"HaberlesmeKontrol"`, `"KomutGonder"`, `"AyarGonder"` | Testin çalışma türü |
-| `Aciklama` | Metin | Test sonucunda görüntülenecek açıklama |
-| `AutomationId` | WPF kontrolünde tanımlı AutomationId | Komut veya ayar gönderilecek kontrol |
-| `BeklenenPaketler` | Paket kimliklerini içeren tam sayı dizisi (`[3, 4]`) | Alınması beklenen telemetri paketleri |
-| `BeklenenGeriBesleme` | `CevapTipi` ve `CevapDegeri` içeren JSON nesnesi | Gönderim sonrasında beklenen cevap |
-| `GonderilenDeger` | `0` veya `1` | Ayar gönderiminde kullanılacak değer |
-| `ZamanAsimiMs` | Sıfırdan büyük tam sayı (`3000`, `5000`) | Beklenen paket veya geri besleme için milisaniye cinsinden zaman aşımı |
+| `TestAdi` | Non-empty string | Scenario name |
+| `Adimlar` | Array containing at least one step | Ordered test steps |
+| `Id` | Unique, non-empty string | Step identifier |
+| `Tip` | `HaberlesmeKontrol`, `KomutGonder`, `AyarGonder` | Step type |
+| `Aciklama` | String | Description displayed in results |
+| `AutomationId` | Existing WPF AutomationId | Target command or setting control |
+| `BeklenenPaketler` | Integer array, e.g. `[3, 4]` | Expected telemetry packet identifiers |
+| `BeklenenGeriBesleme` | Object containing `CevapTipi` and `CevapDegeri` | Expected feedback |
+| `GonderilenDeger` | `0` or `1` | Setting value |
+| `ZamanAsimiMs` | Positive integer | Timeout in milliseconds |
 
-#### 1. HaberlesmeKontrol
-
-Bu test tipi, belirli paket kimliklerine sahip telemetri paketlerinin belirtilen süre içerisinde alınıp alınmadığını kontrol eder.
-
-Örnek:
+#### Communication check (`HaberlesmeKontrol`)
 
 ```json
 {
   "Id": "T01",
   "Tip": "HaberlesmeKontrol",
-  "Aciklama": "Her iki telemetri paketini doğrula",
+  "Aciklama": "Verify both telemetry packet types",
   "BeklenenPaketler": [3, 4],
   "ZamanAsimiMs": 5000
 }
 ```
 
-`BeklenenPaketler` alanındaki değerler:
+Packet ID `3` identifies Communication Packet 1; ID `4` identifies Communication Packet 2. Use `[3]` or `[4]` to check only one type. With `[3, 4]`, both distinct types must arrive. Repeated reception of one type does not satisfy the other requirement.
 
-- `3`: Haberleşme Paket 1
-- `4`: Haberleşme Paket 2
-
-`[3, 4]` kullanıldığında iki paket türünün de alınması gerekir. Yalnızca Paket 1 kontrol edilecekse `[3]`, yalnızca Paket 2 kontrol edilecekse `[4]` kullanılabilir.
-
-Aynı paket türünün birden fazla kez gelmesi, diğer beklenen paket türünün yerine geçmez.
-
-`ZamanAsimiMs: 5000`, beklenen paketlerin alınması için en fazla 5 saniye bekleneceğini ifade eder.
-
-#### 2. KomutGonder
-
-Bu test tipi, belirtilen AutomationId değerine sahip WPF butonunun asenkron komutunu çalıştırır ve simülatörden beklenen geri beslemenin gelmesini kontrol eder.
-
-Örnek:
+#### Command execution (`KomutGonder`)
 
 ```json
 {
   "Id": "T02",
   "Tip": "KomutGonder",
-  "Aciklama": "İniş ışıklarını aç",
+  "Aciklama": "Turn on landing lights",
   "AutomationId": "BtnLandingLightsOn",
   "BeklenenGeriBesleme": {
     "CevapTipi": "Komut1",
@@ -276,53 +329,17 @@ Bu test tipi, belirtilen AutomationId değerine sahip WPF butonunun asenkron kom
 }
 ```
 
-Bu örnekte:
+The runner locates the specified button, executes its asynchronous command and waits for matching feedback. The step succeeds only when both the feedback type and value match. Otherwise, it fails if matching feedback does not arrive within the timeout.
 
-1. `BtnLandingLightsOn` kimliğine sahip buton bulunur.
-2. Butonun bağlı olduğu asenkron komut çalıştırılır.
-3. Simülatörden geri besleme beklenir.
-4. Gelen paketin `CevapTipi` değeri `Komut1`, `CevapDegeri` değeri `1.0` ise adım başarılı olur.
-5. Belirtilen süre içinde eşleşen geri besleme alınmazsa adım başarısız olur.
+The `AutomationId` must match the value defined in XAML.
 
-`AutomationId`, kullanıcı arayüzündeki XAML tanımında bulunan değerle birebir eşleşmelidir.
-
-#### 3. AyarGonder
-
-Bu test tipi, belirtilen ayar kontrolü üzerinden simülatöre `0` veya `1` değerini gönderir ve beklenen geri beslemeyi doğrular.
-
-Örnek:
-
-```json
-{
-  "Id": "T03",
-  "Tip": "AyarGonder",
-  "Aciklama": "Taksi ışıklarını aç",
-  "AutomationId": "ChkTaxiLights",
-  "GonderilenDeger": 1.0,
-  "BeklenenGeriBesleme": {
-    "CevapTipi": "Ayar2",
-    "CevapDegeri": 1.0
-  },
-  "ZamanAsimiMs": 3000
-}
-```
-
-`GonderilenDeger` için:
-
-| Değer | Anlamı |
-|---|---|
-| `0` veya `0.0` | İlgili ayarı kapat |
-| `1` veya `1.0` | İlgili ayarı aç |
-
-`BeklenenGeriBesleme` içindeki `CevapDegeri`, gönderilen değerle uyumlu olacak şekilde belirlenmelidir.
-
-Örneğin taksi ışıklarını kapatmak için:
+#### Setting execution (`AyarGonder`)
 
 ```json
 {
   "Id": "T04",
   "Tip": "AyarGonder",
-  "Aciklama": "Taksi ışıklarını kapat",
+  "Aciklama": "Turn off taxi lights",
   "AutomationId": "ChkTaxiLights",
   "GonderilenDeger": 0.0,
   "BeklenenGeriBesleme": {
@@ -333,9 +350,9 @@ Bu test tipi, belirtilen ayar kontrolü üzerinden simülatöre `0` veya `1` de�
 }
 ```
 
-#### 4. BeklenenGeriBesleme
+Use `0` or `0.0` to disable a setting and `1` or `1.0` to enable it. The expected feedback value should correspond to the intended operation.
 
-`BeklenenGeriBesleme` iki alandan oluşur:
+#### Expected feedback (`BeklenenGeriBesleme`)
 
 ```json
 {
@@ -344,247 +361,101 @@ Bu test tipi, belirtilen ayar kontrolü üzerinden simülatöre `0` veya `1` de�
 }
 ```
 
-- `CevapTipi`: Gelen geri besleme paketindeki cevap türü. Protokolde tanımlı `CevapTipi` enum değerlerinden biri olmalıdır.
-- `CevapDegeri`: Beklenen sayısal cevap değeridir.
+- `CevapTipi`: A member of the protocol's feedback type enum, such as `Komut1`, `Komut2`, `Komut3` or `Ayar1` through `Ayar4`.
+- `CevapDegeri`: Expected numeric feedback value.
 
-Komut gönderiminde ilgili `Komut1`, `Komut2`, `Komut3` gibi cevap tipleri; ayar gönderiminde `Ayar1`, `Ayar2`, `Ayar3`, `Ayar4` kullanılır.
+The simulator can return `0.0` or `1.0` for valid operations and `-1.0` for invalid commands or settings. Both fields must match exactly for a feedback check to pass.
 
-Simülatör geçerli işlemler için `0.0` veya `1.0` değerleri döndürebilir. Geçersiz komut veya ayar durumlarında `-1.0` geri beslemesi üretilebilir.
+#### Timeouts
 
-Testin başarılı sayılması için **hem `CevapTipi` hem de `CevapDegeri` birebir eşleşmelidir.**
-
-#### 5. Zaman aşımı ve test sonuçları
-
-`ZamanAsimiMs` milisaniye cinsindendir:
-
-| Değer | Bekleme süresi |
+| `ZamanAsimiMs` | Duration |
 |---|---|
-| `1000` | 1 saniye |
-| `3000` | 3 saniye |
-| `5000` | 5 saniye |
-| `10000` | 10 saniye |
+| 1000 | 1 second |
+| 3000 | 3 seconds |
+| 5000 | 5 seconds |
+| 10000 | 10 seconds |
 
-Haberleşme kontrolünde beklenen paketlerin alınması, komut ve ayar testlerinde ise komutun çalıştırılmasından sonra beklenen geri beslemenin gelmesi için bu süre kullanılır.
+Timeouts govern waiting for expected telemetry or feedback. A timed-out step is recorded as failed, and subsequent steps continue.
 
-Bir adım zaman aşımına uğrarsa başarısız olarak kaydedilir. Diğer test adımları çalıştırılmaya devam edilir.
+#### Scenario validation
 
-#### 6. Senaryo doğrulama kuralları
+Execution does not start if any of the following conditions apply:
 
-Test başlatılmadan önce JSON senaryosu doğrulanır.
+- Empty scenario name
+- Missing or empty step collection
+- Empty or duplicate step identifiers
+- Unsupported step type
+- Zero or negative timeout
+- Missing `AutomationId` for command or setting steps
+- Setting value other than `0` or `1`
 
-Aşağıdaki durumlarda test başlatılmaz:
+During execution, a missing or disabled target control or missing expected feedback causes the corresponding step to fail.
 
-- Test adının boş olması
-- Test adımlarının bulunmaması
-- Adım kimliğinin boş veya tekrarlanmış olması
-- Desteklenmeyen test tipi kullanılması
-- `ZamanAsimiMs` değerinin sıfır veya negatif olması
-- Komut veya ayar testlerinde `AutomationId` alanının eksik olması
-- Ayar testlerinde `GonderilenDeger` değerinin `0` veya `1` dışında olması
+JSON scenarios can only invoke existing application controls and supported step types. Adding an unknown `Tip` or `AutomationId` does not introduce new application functionality.
 
-Ayrıca çalıştırma sırasında hedef kontrolün bulunamaması, devre dışı olması veya beklenen geri beslemenin gelmemesi ilgili test adımının başarısız olmasına neden olur.
+## PDF reports
 
-**Önemli:** JSON senaryoları, uygulamada tanımlanmış komutları ve kontrolleri kullanabilir. JSON dosyasına yeni bir `Tip` veya mevcut olmayan bir `AutomationId` eklemek uygulamaya yeni işlev kazandırmaz.
+The automation runner generates a PDF report containing:
 
-**Not:** Otomasyon fiziksel fare tıklaması simüle etmez. AutomationId üzerinden bulunan WPF kontrollerinin ilgili MVVM komutlarını çalıştırır ve haberleşme sonucunu doğrular.
+- Scenario name and execution identifier
+- Start and end timestamps
+- Overall result and planned steps
+- Individual step results, errors and descriptions
+- Successful and failed step counts
 
----
+Reports are saved in `Test/Raporlar/`. Failed or cancelled executions can still produce reports containing available results. Invalid scenarios are not executed. If PDF generation fails, execution results are retained and the user is notified.
 
-## 5. PDF Test Raporları
+## Telemetry recording
 
-Otomasyon testi tamamlandığında PDF raporu oluşturulur.
+1. Connect to the simulator.
+2. Select **Kaydı Başlat** (Start Recording).
+3. Allow incoming telemetry to be recorded.
+4. Select **Kaydı Durdur** (Stop Recording).
 
-Rapor içerisinde:
+Records are stored in JSON Lines (`.jsonl`) format. Each line represents a telemetry record containing a timestamp, packet identifier and packet data.
 
-- Test adı ve çalıştırma kimliği
-- Başlangıç ve bitiş zamanları
-- Testin genel sonucu
-- Planlanan test adımları
-- Her adımın başarılı veya başarısız durumu
-- Hata ve açıklama mesajları
-- Başarılı ve başarısız adım sayıları
+An asynchronous queue separates file writing from the packet reception flow, avoiding direct blocking on file I/O.
 
-bulunur.
+## Telemetry playback
 
-Raporlar `Test/Raporlar` klasörüne kaydedilir.
+1. Disconnect from live communication.
+2. Select a `.jsonl` file using **Log Dosyası Seç** (Select Log File).
+3. Select **Log Oynat** (Play Log).
+4. Observe the telemetry updates in the UI.
 
-Test başarısız olsa veya yürütme sırasında iptal edilse de elde edilen sonuçlar raporlanabilir. Geçersiz JSON senaryoları ise çalıştırılmaz.
+Playback supports play, pause, resume and stop. Recorded timestamps preserve the timing intervals between packets. Live communication and playback cannot run simultaneously.
 
-PDF oluşturma sırasında hata meydana gelirse testin yürütme sonuçları korunur ve kullanıcı bilgilendirilir.
+## MATLAB export
 
----
+Recorded telemetry can be converted to MATLAB MAT-File v5 format.
 
-## 6. Telemetri Kaydı
+1. Select the MATLAB conversion operation in the operator interface.
+2. Choose a JSONL telemetry file.
+3. Wait for conversion to finish.
+4. Open the generated `.mat` file in MATLAB.
 
-Kullanıcı arayüzünde telemetri kayıt özelliği bulunmaktadır.
+The conversion reuses the shared telemetry packet deserializers.
 
-### Kayıt oluşturma
+## Runtime files
 
-1. Simülatöre bağlanın.
-2. **Kaydı Başlat** işlemini kullanın.
-3. Gelen telemetri paketlerinin kaydedilmesini bekleyin.
-4. **Kaydı Durdur** işlemiyle kaydı tamamlayın.
-
-Kayıtlar JSON Lines (`.jsonl`) formatında saklanır.
-
-Her satır bir telemetri kaydını temsil eder ve zaman damgası, paket kimliği ve paket verisini içerir.
-
-Kayıt işlemi asenkron bir kuyruk üzerinden yürütülür. Böylece dosya yazma işlemleri doğrudan paket alma akışını bloke etmez.
-
-Kayıtlar uygulamanın yapılandırılmış log klasörüne kaydedilir.
-
----
-
-## 7. Telemetri Log Oynatma
-
-Daha önce oluşturulmuş JSONL dosyaları kullanıcı arayüzünde yeniden oynatılabilir.
-
-### Oynatma adımları
-
-1. Aktif haberleşme bağlantısını kapatın.
-2. **Log Dosyası Seç** işlemiyle bir `.jsonl` dosyası seçin.
-3. **Log Oynat** işlemini başlatın.
-4. Telemetri verilerinin ekranda güncellenmesini takip edin.
-
-Desteklenen kontroller:
-
-- Oynat
-- Duraklat
-- Devam Et
-- Durdur
-
-Oynatma sırasında kayıtlardaki zaman damgaları kullanılarak paketler arasındaki zaman farkları korunur.
-
-Canlı haberleşme ve log oynatma aynı anda çalıştırılmaz.
-
----
-
-## 8. MATLAB Veri Aktarımı
-
-Kaydedilmiş telemetri dosyaları MATLAB MAT-File v5 formatına dönüştürülebilir.
-
-### Dönüştürme adımları
-
-1. Kullanıcı arayüzündeki MATLAB dönüştürme işlemini seçin.
-2. Bir JSONL telemetri dosyası belirleyin.
-3. Dönüştürme işleminin tamamlanmasını bekleyin.
-4. Oluşturulan `.mat` dosyasını MATLAB ortamında açın.
-
-Dönüştürme işlemi, uygulamanın telemetri paketleri için kullandığı ortak deserileştiricilerden yararlanır.
-
----
-
-## 9. Proje Yapısı
-
-Çözüm, sorumlulukların ayrılması amacıyla birden fazla projeye bölünmüştür.
-
-| Proje / bileşen | Sorumluluk |
+| Path | Purpose |
 |---|---|
-| `Aviyonik.Simulator` | Aviyonik ünite simülatörü, telemetri üretimi, komut ve ayar işleme |
-| `Aviyonik.KullaniciArayuzu` | WPF kullanıcı arayüzü, kontrol işlemleri, telemetri gösterimi |
-| `Aviyonik.Haberlesme` | TCP/UDP taşıyıcıları ve haberleşme yaşam döngüsü |
-| `Aviyonik.Protokol` | Paket modelleri, enum tanımları, serileştirme, ayrıştırma ve CRC doğrulama |
+| `Test/varsayilan-test.json` | Editable default automation scenario |
+| `Test/Raporlar/` | Generated PDF test reports |
+| `Log Kayitlari/` | JSONL telemetry recordings |
+| `Matlab Donusumleri/` | Converted MATLAB files |
 
-### Önemli kod bileşenleri
+## Technology stack
 
-**Protokol katmanı**
+| Technology | Purpose |
+|---|---|
+| C# / .NET 8 | Application platform |
+| WPF | Windows desktop UI |
+| CommunityToolkit.Mvvm | MVVM infrastructure |
+| TCP / UDP sockets | Network communication |
+| System.Threading.Channels | Asynchronous producer-consumer processing |
+| System.Text.Json | JSON serialization |
+| PDFsharp / MigraDoc | PDF report generation |
+| MatFileHandler | MATLAB MAT-File generation |
 
-- `PaketYakalayici`: Durum makinesiyle byte bazlı paket ayrıştırma
-- `CRC8Hesaplayici`: CRC-8/ATM hesaplama
-- Paket serileştiricileri: Binary paket oluşturma ve çözümleme
-
-**Haberleşme katmanı**
-
-- `IHaberlesmeTasiyici`: Ortak taşıyıcı sözleşmesi
-- `TcpIstemciTasiyici`: TCP istemcisi
-- `TcpSunucuTasiciyi`: TCP sunucusu
-- `UdpTasiyici`: UDP haberleşmesi
-- `HaberlesmeYoneticisi`: Taşıyıcı ve paket yakalayıcı koordinasyonu
-
-**Otomasyon katmanı**
-
-- `TestYurutucu`: Test adımlarının yürütülmesi
-- `TestSenaryoOkyucusu`: JSON senaryolarının okunması
-- `TestSenaryoDogrulayici`: Senaryo doğrulaması
-- `TestPaketGozlemcisi`: Telemetri ve geri besleme gözlemi
-- `PdfTestRaporOlusturucu`: PDF rapor oluşturma
-
-**Loglama ve MATLAB katmanı**
-
-- `TelemetriLogKaydedici`: JSONL kaydı
-- `TelemetriLogOynatici`: Kayıt oynatma
-- `TelemetriMatlabDonusturucu`: JSONL → MAT dönüşümü
-- `MatFileV5Yazici`: MAT-File v5 dosya oluşturma
-
-### Çalışma zamanı dosyaları
-
-| Klasör / dosya              | Açıklama |
-|-----------------------------|---|
-| `Test/varsayilan-test.json` | Düzenlenebilir varsayılan otomasyon senaryosu |
-| `Test/Raporlar/`            | Otomasyon testlerinin PDF raporları |
-| `Log Kayitlari/`            | JSONL telemetri kayıtları |
-| `Matlab Donusumleri/`       | Dönüştürülmüş `.mat` dosyaları |
-
-
----
-
-## 10. Mimari ve Teknik Tercihler
-
-### Katmanlı sorumluluk ayrımı
-
-Haberleşme taşıyıcıları yalnızca byte aktarımından sorumludur. Paket ayrıştırma, CRC doğrulama ve iş kuralları ayrı bileşenlerde gerçekleştirilir.
-
-### TCP ve UDP desteği
-
-TCP akış tabanlı olduğundan paketler parçalı veya birleşik şekilde gelebilir. Paket yakalayıcı, okuma işlemleri arasında durumunu korur.
-
-UDP datagram tabanlıdır. Datagram sonunda tamamlanmamış paketler geçersiz kabul edilir ve yakalama durumu sıfırlanır.
-
-### CRC-8 doğrulama
-
-CRC-8/ATM algoritması kullanılmıştır.
-
-- Polinom: `0x07`
-- Başlangıç değeri: `0x00`
-- RefIn / RefOut: `false`
-- XorOut: `0x00`
-
-CRC, iki senkronizasyon byte'ı, paket kimliği, veri uzunluğu ve payload üzerinden hesaplanır.
-
-### Asenkron çalışma
-
-Uygulamada `async/await`, `CancellationToken`, `Channel<T>` ve `PeriodicTimer` kullanılmıştır.
-
-Uzun süreli işlemler ve haberleşme yaşam döngüleri kontrollü şekilde sonlandırılır. UI güncellemeleri WPF Dispatcher üzerinden yapılır.
-
-### MVVM yaklaşımı
-
-Kullanıcı arayüzü, `CommunityToolkit.Mvvm` aracılığıyla observable property ve relay command mekanizmalarını kullanır.
-
-### Kaynak yönetimi
-
-Haberleşme bağlantıları ve arka plan görevleri durdurulurken iptal sinyalleri gönderilir, görevlerin tamamlanması beklenir ve ilgili kaynaklar serbest bırakılır.
-
----
-
-## 11. Kullanılan Teknolojiler
-
-- C# / .NET 8
-- Windows Presentation Foundation (WPF)
-- CommunityToolkit.Mvvm
-- TCP / UDP Sockets
-- System.Threading.Channels
-- System.Text.Json
-- PDFsharp / MigraDoc
-- MatFileHandler
-
-Üçüncü taraf kütüphanelerin lisans koşulları, teslim edilen paket sürümleri esas alınarak değerlendirilmelidir.
-
----
-
-## 12. Notlar
-
-- Uygulamalar Windows ortamı için geliştirilmiştir.
-- Varsayılan haberleşme ayarları aynı bilgisayarda çalıştırma senaryosuna yöneliktir.
-- Test otomasyonu, tanımlı uygulama kontrolleri ve haberleşme geri beslemeleri üzerinden çalışır.
-- MATLAB dönüşümü, JSONL formatındaki telemetri kayıtlarını temel alır.
+Third-party dependencies remain subject to their respective license terms. Refer to the licenses associated with the package versions used by the solution.
